@@ -55,12 +55,17 @@ public sealed class BodyFireRequest : NetworkBehaviour
         int previousHp = health.CurrentHealth;
         health.TakeDamage(10);
 
-        if (connectionToClient != null &&
+        // In NetworkMapIntegration the host plays Head and a remote client fires as Body.
+        NetworkConnectionToClient hitRecipient = mapFireOrigin != null
+            ? NetworkServer.localConnection
+            : connectionToClient;
+
+        if (hitRecipient != null &&
             health.CurrentHealth < previousHp &&
             health.TryGetComponent<NetworkIdentity>(out var targetIdentity) &&
             targetIdentity.netId != 0)
         {
-            TargetShowHit(connectionToClient, targetIdentity.netId,
+            TargetShowHit(hitRecipient, targetIdentity.netId,
                 previousHp, health.CurrentHealth, health.MaxHealth);
         }
 
@@ -77,6 +82,6 @@ public sealed class BodyFireRequest : NetworkBehaviour
 
         var controls = FindObjectOfType<MapBodyControls>();
         if (controls != null)
-            controls.ShowNetworkHit(health.HealthBarAnchor, previousHp, currentHp, maxHp);
+            controls.ShowHit(health.HealthBarAnchor, previousHp, currentHp, maxHp);
     }
 } // BodyFireRequest 클래스 끝
