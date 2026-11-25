@@ -1,11 +1,11 @@
 using UnityEngine;
 
-namespace ChaosFPS.Torso
+namespace ChaosFPS.Body
 {
     [DefaultExecutionOrder(75)]
-    public sealed class MapTorsoControls : MonoBehaviour
+    public sealed class MapBodyControls : MonoBehaviour
     {
-        [SerializeField] private TorsoAim aim;
+        [SerializeField] private BodyAim aim;
         [SerializeField] private LegInputSource legInput;
         [SerializeField] private Camera mapCamera;
         [SerializeField] private Transform characterModel;
@@ -13,7 +13,7 @@ namespace ChaosFPS.Torso
         [SerializeField, Min(0f)] private float shotRange = 50f;
         [SerializeField, Min(1)] private int shotDamage = 25;
 
-        private bool torsoView;
+        private bool bodyView;
         private bool legInputWasEnabled;
         private bool mapCameraWasEnabled;
         private Renderer[] playerRenderers;
@@ -30,9 +30,9 @@ namespace ChaosFPS.Torso
         private void Update()
         {
             if (Input.GetKeyDown(KeyCode.Tab))
-                SetTorsoView(!torsoView);
+                SetBodyView(!bodyView);
 
-            if (!torsoView)
+            if (!bodyView)
                 return;
 
             float turn = (Input.GetKey(KeyCode.E) ? 1f : 0f) - (Input.GetKey(KeyCode.Q) ? 1f : 0f);
@@ -57,13 +57,13 @@ namespace ChaosFPS.Torso
 
         private void OnDisable()
         {
-            if (torsoView)
-                SetTorsoView(false);
+            if (bodyView)
+                SetBodyView(false);
         }
 
-        private void SetTorsoView(bool enabled)
+        private void SetBodyView(bool enabled)
         {
-            torsoView = enabled;
+            bodyView = enabled;
             fireRequested = false;
             shotResult = null;
 
@@ -132,14 +132,14 @@ namespace ChaosFPS.Torso
                 }
             }
 
-            Debug.Log($"[Torso] {shotResult}", this);
+            Debug.Log($"[Body] {shotResult}", this);
         }
 
         private void OnGUI()
         {
-            if (!torsoView)
+            if (!bodyView)
             {
-                GUI.Label(new Rect(12, 12, 300, 24), "Tab: Torso view");
+                GUI.Label(new Rect(12, 12, 300, 24), "Tab: Body view");
                 return;
             }
 
