@@ -2,13 +2,12 @@ using UnityEngine;
 
 namespace ChaosFPS.Torso
 {
-    [DefaultExecutionOrder(100)]
+    [DefaultExecutionOrder(75)]
     public sealed class MapTorsoControls : MonoBehaviour
     {
         [SerializeField] private TorsoAim aim;
         [SerializeField] private LegInputSource legInput;
         [SerializeField] private Camera mapCamera;
-        [SerializeField] private Transform bodyRotation;
         [SerializeField] private Transform characterModel;
         [SerializeField] private EnemyHitHealthBar hitHealthBar;
         [SerializeField, Min(0f)] private float shotRange = 50f;
@@ -17,7 +16,6 @@ namespace ChaosFPS.Torso
         private bool torsoView;
         private bool legInputWasEnabled;
         private bool mapCameraWasEnabled;
-        private Quaternion originalBodyRotation;
         private Renderer[] playerRenderers;
         private bool[] rendererWasHidden;
         private bool fireRequested;
@@ -73,7 +71,6 @@ namespace ChaosFPS.Torso
             {
                 legInputWasEnabled = legInput.enabled;
                 mapCameraWasEnabled = mapCamera.enabled;
-                originalBodyRotation = bodyRotation.localRotation;
                 aim.AlignToBody();
                 aim.SetAim(new Vector2(0.5f, 0.5f));
                 for (int i = 0; i < playerRenderers.Length; i++)
@@ -86,7 +83,6 @@ namespace ChaosFPS.Torso
             {
                 if (hitHealthBar != null)
                     hitHealthBar.Hide();
-                bodyRotation.localRotation = originalBodyRotation;
                 for (int i = 0; i < playerRenderers.Length; i++)
                     playerRenderers[i].forceRenderingOff = rendererWasHidden[i];
             }
