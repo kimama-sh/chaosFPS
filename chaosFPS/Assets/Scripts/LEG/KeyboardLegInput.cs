@@ -21,6 +21,9 @@ public class KeyboardLegInput : LegInputSource
 
     public override LegInputData ReadInput()
     {
+        if (!isActiveAndEnabled)
+            return default;
+
         LegInputData input = new LegInputData();
 
         float x = 0f;

@@ -10,8 +10,8 @@ public class PartRotationController : MonoBehaviour
     public Transform headTarget;
 
     [Header("Head Settings")]
-    public float minHeadPitch = -60f;
-    public float maxHeadPitch = 60f;
+    public float minHeadPitch = 0f;
+    public float maxHeadPitch = 0f;
 
     [Header("Current Angles")]
     [SerializeField] private float bodyYaw;
@@ -23,7 +23,6 @@ public class PartRotationController : MonoBehaviour
     public float HeadYaw => headYaw;
     public float HeadPitch => headPitch;
 
-    // Relative angles
     public float HeadRelativeToLegs =>
         Mathf.DeltaAngle(LegYaw, headYaw);
 

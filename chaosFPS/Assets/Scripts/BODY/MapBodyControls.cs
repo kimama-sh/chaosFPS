@@ -29,13 +29,11 @@ namespace ChaosFPS.Body
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Tab))
-                SetBodyView(!bodyView);
 
             if (!bodyView)
                 return;
 
-            float turn = (Input.GetKey(KeyCode.E) ? 1f : 0f) - (Input.GetKey(KeyCode.Q) ? 1f : 0f);
+            float turn = (Input.GetKey(KeyCode.L) ? 1f : 0f) - (Input.GetKey(KeyCode.J) ? 1f : 0f);
             aim.Turn(turn, Time.deltaTime);
 
             Vector3 mouse = Input.mousePosition;
@@ -61,8 +59,11 @@ namespace ChaosFPS.Body
                 SetBodyView(false);
         }
 
-        private void SetBodyView(bool enabled)
+        public void SetBodyView(bool enabled)
         {
+            if (bodyView == enabled)
+                return;
+                
             bodyView = enabled;
             fireRequested = false;
             shotResult = null;

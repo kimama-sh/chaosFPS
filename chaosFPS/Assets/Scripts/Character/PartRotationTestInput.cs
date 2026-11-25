@@ -5,10 +5,10 @@ using UnityEngine;
 public class PartRotationTestInput : MonoBehaviour
 {
     public PartRotationController rotationController;
+    public RoleCameraController roleCameraController;
 
     public float bodyRotationSpeed = 120f;
     public float headRotationSpeed = 120f;
-    public float headPitchSpeed = 90f;
 
     private void Awake()
     {
@@ -17,56 +17,69 @@ public class PartRotationTestInput : MonoBehaviour
             rotationController =
                 GetComponent<PartRotationController>();
         }
+
+        if (roleCameraController == null)
+        {
+            roleCameraController =
+                GetComponent<RoleCameraController>();
+        }
     }
 
     private void Update()
     {
-        if (rotationController == null)
+        if (rotationController == null ||
+            roleCameraController == null)
             return;
 
-        float bodyInput = 0f;
-        float headInput = 0f;
-        float pitchInput = 0f;
+        var role = roleCameraController.CurrentView;
 
-        // Body rotation
-        if (Input.GetKey(KeyCode.J))
-            bodyInput -= 1f;
+        bool canRotateHead =
+            role == RoleCameraController.ViewRole.Head ||
+            role == RoleCameraController.ViewRole.Debug;
 
-        if (Input.GetKey(KeyCode.L))
-            bodyInput += 1f;
+        bool canRotateBody =
+            role == RoleCameraController.ViewRole.Debug;
 
-        // Head yaw
-        if (Input.GetKey(KeyCode.LeftArrow))
-            headInput -= 1f;
+        // 머리 회전
+        if (canRotateHead)
+        {
+            float headInput = 0f;
 
-        if (Input.GetKey(KeyCode.RightArrow))
-            headInput += 1f;
+            if (Input.GetKey(KeyCode.LeftArrow))
+                headInput -= 1f;
 
-        // Head pitch
-        if (Input.GetKey(KeyCode.UpArrow))
-            pitchInput -= 1f;
+            if (Input.GetKey(KeyCode.RightArrow))
+                headInput += 1f;
 
-        if (Input.GetKey(KeyCode.DownArrow))
-            pitchInput += 1f;
+            rotationController.RotateHead(
+                headInput
+                * headRotationSpeed
+                * Time.deltaTime,
+                0f
+            );
+        }
 
-        rotationController.RotateBody(
-            bodyInput
-            * bodyRotationSpeed
-            * Time.deltaTime
-        );
+        // 몸통 회전 (개발용 시점)
+        if (canRotateBody)
+        {
+            float bodyInput = 0f;
 
-        rotationController.RotateHead(
-            headInput
-            * headRotationSpeed
-            * Time.deltaTime,
+            if (Input.GetKey(KeyCode.J))
+                bodyInput -= 1f;
 
-            pitchInput
-            * headPitchSpeed
-            * Time.deltaTime
-        );
+            if (Input.GetKey(KeyCode.L))
+                bodyInput += 1f;
 
-        // Reset body and head to leg direction
-        if (Input.GetKeyDown(KeyCode.R))
+            rotationController.RotateBody(
+                bodyInput
+                * bodyRotationSpeed
+                * Time.deltaTime
+            );
+        }
+
+        // 개발용 시점에서만 방향 초기화
+        if (role == RoleCameraController.ViewRole.Debug &&
+            Input.GetKeyDown(KeyCode.R))
         {
             rotationController.AlignAllParts(
                 rotationController.LegYaw
