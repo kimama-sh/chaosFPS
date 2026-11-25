@@ -1,4 +1,5 @@
 using UnityEngine;
+using Mirror;
 
 namespace ChaosFPS.Body
 {
@@ -94,6 +95,17 @@ namespace ChaosFPS.Body
 
         private void Fire()
         {
+            if (NetworkClient.active || NetworkServer.active)
+            {
+                var localPlayer = NetworkClient.localPlayer;
+                if (localPlayer != null &&
+                    localPlayer.TryGetComponent<BodyFireRequest>(out var fireRequest))
+                {
+                    fireRequest.RequestFire(aim.GetAimRay().direction);
+                }
+
+                return;
+            }
             RaycastHit nearest = default;
             float nearestDistance = float.PositiveInfinity;
             foreach (RaycastHit hit in Physics.RaycastAll(aim.GetAimRay(), shotRange,
@@ -159,6 +171,15 @@ namespace ChaosFPS.Body
             GUI.DrawTexture(new Rect(x - 9, y - 1, 18, 2), Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(x - 1, y - 9, 2, 18), Texture2D.whiteTexture);
             GUI.color = color;
+        }
+
+        public void ShowNetworkHit(Transform anchor, int previousHp, int currentHp, int maxHp)
+        {
+            if (!bodyView || hitHealthBar == null)
+                return;
+
+            hitHealthBar.ShowHit(aim.ViewCamera, anchor, previousHp, currentHp, maxHp);
+            shotResult = $"Target hit · HP {currentHp}/{maxHp}";
         }
     }
 }
