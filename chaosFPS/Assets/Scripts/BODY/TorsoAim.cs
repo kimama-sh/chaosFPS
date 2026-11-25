@@ -4,7 +4,7 @@ namespace ChaosFPS.Torso
 {
     public sealed class TorsoAim : MonoBehaviour
     {
-        [SerializeField] private Transform bodyRotation;
+        [SerializeField] private PartRotationController partRotation;
         [SerializeField] private Camera torsoCamera;
         [SerializeField, Min(0f)] private float turnSpeed = 90f;
 
@@ -14,8 +14,8 @@ namespace ChaosFPS.Torso
         public void Turn(float input, float deltaTime)
         {
             float degrees = Mathf.Clamp(input, -1f, 1f) * turnSpeed * deltaTime;
-            transform.Rotate(Vector3.up, degrees, Space.World);
-            bodyRotation.rotation = transform.rotation;
+            partRotation.RotateBody(degrees);
+            AlignToBody();
         }
 
         // Mouse input and hand tracking both supply bottom-left-origin viewport coordinates.
@@ -33,7 +33,7 @@ namespace ChaosFPS.Torso
 
         public void AlignToBody()
         {
-            transform.rotation = Quaternion.Euler(0f, bodyRotation.eulerAngles.y, 0f);
+            transform.rotation = Quaternion.Euler(0f, partRotation.BodyYaw, 0f);
         }
     }
 }
