@@ -10,8 +10,9 @@ namespace ChaosFPS.Torso
         [SerializeField] private Camera mapCamera;
         [SerializeField] private Transform bodyRotation;
         [SerializeField] private Transform characterModel;
-        [SerializeField] private Collider target;
+        [SerializeField] private EnemyHitHealthBar hitHealthBar;
         [SerializeField, Min(0f)] private float shotRange = 50f;
+        [SerializeField, Min(1)] private int shotDamage = 25;
 
         private bool torsoView;
         private bool legInputWasEnabled;
@@ -83,6 +84,8 @@ namespace ChaosFPS.Torso
             }
             else
             {
+                if (hitHealthBar != null)
+                    hitHealthBar.Hide();
                 bodyRotation.localRotation = originalBodyRotation;
                 for (int i = 0; i < playerRenderers.Length; i++)
                     playerRenderers[i].forceRenderingOff = rendererWasHidden[i];
@@ -108,11 +111,30 @@ namespace ChaosFPS.Torso
             }
 
             if (nearest.collider == null)
+            {
                 shotResult = "Miss";
-            else if (nearest.collider == target)
-                shotResult = "Target hit";
+            }
             else
-                shotResult = $"Blocked by {nearest.collider.name}";
+            {
+                CharacterHealth health = nearest.collider.GetComponentInParent<CharacterHealth>();
+
+                if (health != null)
+                {
+                    int previousHealth = health.CurrentHealth;
+                    health.TakeDamage(shotDamage);
+                    if (hitHealthBar != null)
+                    {
+                        hitHealthBar.ShowHit(
+                            aim.ViewCamera, health.HealthBarAnchor,
+                            previousHealth, health.CurrentHealth, health.MaxHealth);
+                    }
+                    shotResult = $"Target hit · HP {health.CurrentHealth}/{health.MaxHealth}";
+                }
+                else
+                {
+                    shotResult = $"Blocked by {nearest.collider.name}";
+                }
+            }
 
             Debug.Log($"[Torso] {shotResult}", this);
         }
