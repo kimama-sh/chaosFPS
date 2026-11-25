@@ -1,0 +1,226 @@
+
+using UnityEngine;
+
+[RequireComponent(typeof(CharacterController))]
+public class LegMovement : MonoBehaviour
+{
+    [Header("Input Source")]
+    public LegInputSource inputSource;
+
+    [Header("Character Model")]
+    public Transform characterModel;
+
+    [Header("Movement Settings")]
+    public float walkSpeed = 3.5f;
+    public float runSpeed = 6f;
+    public float rotationSpeed = 120f;
+
+    [Header("Jump Settings")]
+    public float jumpHeight = 1f;
+    public float gravity = -20f;
+
+    [Header("Terrain Settings")]
+    public float TerrainSpeedMultiplier = 1f;
+
+    private CharacterController controller;
+
+    private float verticalVelocity;
+    private float legYaw;
+
+    // Animation and network data
+    public bool IsMoving { get; private set; }
+    public bool IsRunning { get; private set; }
+    public bool IsGrounded { get; private set; }
+
+    public float LegYaw => legYaw;
+
+    public float MoveAmount { get; private set; }
+    public float CurrentSpeed { get; private set; }
+
+    public LegInputData CurrentInput { get; private set; }
+
+    private void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+
+        if (inputSource == null)
+        {
+            inputSource =
+                GetComponent<LegInputSource>();
+        }
+
+        legYaw = characterModel != null
+            ? characterModel.eulerAngles.y
+            : transform.eulerAngles.y;
+    }
+
+    private void Update()
+    {
+        LegInputData input = new LegInputData();
+
+        if (inputSource != null &&
+            inputSource.isActiveAndEnabled)
+        {
+            input = inputSource.ReadInput();
+        }
+
+        Simulate(input, Time.deltaTime);
+    }
+
+    // Can also be called by a network controller.
+    public void Simulate(
+        LegInputData input,
+        float deltaTime)
+    {
+        if (!controller.enabled)
+            return;
+
+        input.move = Vector2.ClampMagnitude(
+            input.move, 1f
+        );
+
+        input.turn = Mathf.Clamp(
+            input.turn, -1f, 1f
+        );
+
+        CurrentInput = input;
+
+        HandleRotation(input, deltaTime);
+        HandleMovement(input, deltaTime);
+    }
+
+    private void HandleRotation(
+        LegInputData input,
+        float deltaTime)
+    {
+        legYaw += input.turn
+            * rotationSpeed
+            * deltaTime;
+
+        legYaw = Mathf.Repeat(legYaw, 360f);
+
+        if (characterModel != null)
+        {
+            characterModel.rotation =
+                Quaternion.Euler(0f, legYaw, 0f);
+        }
+    }
+
+    private void HandleMovement(
+        LegInputData input,
+        float deltaTime)
+    {
+        MoveAmount = input.move.magnitude;
+
+        bool wantsToMove = MoveAmount > 0.01f;
+
+        bool wantsToRun =
+            wantsToMove && input.sprint;
+
+        float speed = wantsToRun
+            ? runSpeed
+            : walkSpeed;
+
+        speed *= Mathf.Max(
+            0f, TerrainSpeedMultiplier
+        );
+
+        Quaternion legRotation =
+            Quaternion.Euler(0f, legYaw, 0f);
+
+        Vector3 direction = new Vector3(
+            input.move.x,
+            0f,
+            input.move.y
+        );
+
+        Vector3 moveDirection =
+            legRotation * direction;
+
+        IsGrounded = controller.isGrounded;
+
+        if (IsGrounded && verticalVelocity < 0f)
+        {
+            verticalVelocity = -2f;
+        }
+
+        if (IsGrounded && input.jump)
+        {
+            verticalVelocity = Mathf.Sqrt(
+                jumpHeight * -2f * gravity
+            );
+        }
+
+        verticalVelocity += gravity * deltaTime;
+
+        Vector3 velocity =
+            moveDirection * speed;
+
+        velocity.y = verticalVelocity;
+
+        Vector3 previousPosition =
+            transform.position;
+
+        CollisionFlags flags = controller.Move(
+            velocity * deltaTime
+        );
+
+        if ((flags & CollisionFlags.Above) != 0
+            && verticalVelocity > 0f)
+        {
+            verticalVelocity = 0f;
+        }
+
+        IsGrounded =
+            (flags & CollisionFlags.Below) != 0;
+
+        Vector3 actualMovement =
+            transform.position - previousPosition;
+
+        actualMovement.y = 0f;
+
+        CurrentSpeed = actualMovement.magnitude
+            / Mathf.Max(deltaTime, 0.0001f);
+
+        IsMoving = CurrentSpeed > 0.05f;
+
+        IsRunning = IsMoving && wantsToRun;
+    }
+
+    // Used when changing input devices.
+    public void SetInputSource(
+        LegInputSource newSource)
+    {
+        inputSource = newSource;
+    }
+
+    // Used by spawning and warp portals.
+    public void Teleport(
+        Vector3 position,
+        float yaw)
+    {
+        bool wasEnabled = controller.enabled;
+
+        controller.enabled = false;
+
+        transform.position = position;
+
+        legYaw = Mathf.Repeat(yaw, 360f);
+
+        if (characterModel != null)
+        {
+            characterModel.rotation =
+                Quaternion.Euler(0f, legYaw, 0f);
+        }
+
+        verticalVelocity = 0f;
+        CurrentSpeed = 0f;
+        MoveAmount = 0f;
+
+        IsMoving = false;
+        IsRunning = false;
+        IsGrounded = false;
+
+        controller.enabled = wasEnabled;
+    }
+}
