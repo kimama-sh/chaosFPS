@@ -19187,6 +19187,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -4372093788385109707, guid: 5c5c2a9efdbde8548b6ef4d2ffbad792, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 5c5c2a9efdbde8548b6ef4d2ffbad792, type: 3}
       propertyPath: m_Name
       value: stylized-mannequin-rigged
@@ -29725,6 +29729,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   health: {fileID: 2000000014}
+  roleCamera: {fileID: 1128766772}
 --- !u!114 &1163997936
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -44538,7 +44543,7 @@ Camera:
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 567
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
@@ -51502,7 +51507,7 @@ Camera:
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 55
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
@@ -51583,6 +51588,10 @@ PrefabInstance:
     - target: {fileID: -8679921383154817045, guid: 5c5c2a9efdbde8548b6ef4d2ffbad792, type: 3}
       propertyPath: m_LocalRotation.w
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -4372093788385109707, guid: 5c5c2a9efdbde8548b6ef4d2ffbad792, type: 3}
+      propertyPath: m_Layer
+      value: 9
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
