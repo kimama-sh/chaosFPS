@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace ChaosFPS.Torso
+namespace ChaosFPS.Body
 {
     public sealed class CharacterHealth : MonoBehaviour
     {

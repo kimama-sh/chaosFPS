@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ChaosFPS.Torso
+namespace ChaosFPS.Body
 {
     [RequireComponent(typeof(Slider))]
     public sealed class TargetHealthBar : MonoBehaviour

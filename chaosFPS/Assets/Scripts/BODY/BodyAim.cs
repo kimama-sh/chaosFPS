@@ -1,15 +1,15 @@
 using UnityEngine;
 
-namespace ChaosFPS.Torso
+namespace ChaosFPS.Body
 {
-    public sealed class TorsoAim : MonoBehaviour
+    public sealed class BodyAim : MonoBehaviour
     {
         [SerializeField] private PartRotationController partRotation;
-        [SerializeField] private Camera torsoCamera;
+        [SerializeField] private Camera bodyCamera;
         [SerializeField, Min(0f)] private float turnSpeed = 90f;
 
         public Vector2 AimViewport { get; private set; } = new Vector2(0.5f, 0.5f);
-        public Camera ViewCamera => torsoCamera;
+        public Camera ViewCamera => bodyCamera;
 
         public void Turn(float input, float deltaTime)
         {
@@ -27,8 +27,8 @@ namespace ChaosFPS.Torso
 
         public Ray GetAimRay()
         {
-            Vector3 direction = torsoCamera.ViewportPointToRay(AimViewport).direction;
-            return new Ray(torsoCamera.transform.position, direction);
+            Vector3 direction = bodyCamera.ViewportPointToRay(AimViewport).direction;
+            return new Ray(bodyCamera.transform.position, direction);
         }
 
         public void AlignToBody()

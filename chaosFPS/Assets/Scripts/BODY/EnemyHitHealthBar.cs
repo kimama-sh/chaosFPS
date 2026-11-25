@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ChaosFPS.Torso
+namespace ChaosFPS.Body
 {
     [DefaultExecutionOrder(200)]
     public sealed class EnemyHitHealthBar : MonoBehaviour
