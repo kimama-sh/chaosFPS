@@ -8,12 +8,12 @@ namespace ChaosFPS.Body
         [SerializeField] private RectTransform bar;
         [SerializeField] private RectTransform damageFill;
         [SerializeField] private RectTransform healthFill;
+        [SerializeField] private RoleCameraController roleCamera;
         [SerializeField, Min(0f)] private float damageHold = 0.25f;
         [SerializeField, Min(0.01f)] private float damageShrinkDuration = 0.35f;
         [SerializeField, Min(0f)] private float showDuration = 1.4f;
 
         private RectTransform canvasRect;
-        private Camera viewCamera;
         private Transform anchor;
         private float healthRatio;
         private float trailStartRatio;
@@ -27,9 +27,9 @@ namespace ChaosFPS.Body
             Hide();
         }
 
-        public void ShowHit(Camera camera, Transform targetAnchor, int previousHp, int currentHp, int maxHp)
+        public void ShowHit(Transform targetAnchor, int previousHp, int currentHp, int maxHp)
         {
-            if (camera == null || targetAnchor == null || maxHp <= 0 || currentHp >= previousHp)
+            if (roleCamera == null || targetAnchor == null || maxHp <= 0 || currentHp >= previousHp)
                 return;
 
             float now = Time.unscaledTime;
@@ -38,17 +38,15 @@ namespace ChaosFPS.Body
             if (anchor == targetAnchor && elapsed < VisibleDuration)
                 previousRatio = Mathf.Max(previousRatio, GetTrailRatio(elapsed));
 
-            viewCamera = camera;
             anchor = targetAnchor;
             healthRatio = Mathf.Clamp01((float)currentHp / maxHp);
             trailStartRatio = previousRatio;
             hitTime = now;
         }
 
-        public void Hide()
+        private void Hide()
         {
             anchor = null;
-            viewCamera = null;
             if (bar != null)
                 bar.gameObject.SetActive(false);
         }
@@ -56,11 +54,17 @@ namespace ChaosFPS.Body
         private void LateUpdate()
         {
             float elapsed = Time.unscaledTime - hitTime;
-            if (anchor == null || viewCamera == null || !viewCamera.isActiveAndEnabled ||
-                elapsed >= VisibleDuration)
+            if (anchor == null || elapsed >= VisibleDuration)
             {
-                if (viewCamera != null || bar.gameObject.activeSelf)
-                    Hide();
+                Hide();
+                return;
+            }
+
+            Camera viewCamera = roleCamera != null ? roleCamera.headCamera : null;
+            if (viewCamera == null || !viewCamera.isActiveAndEnabled ||
+                roleCamera.CurrentView != RoleCameraController.ViewRole.Head)
+            {
+                bar.gameObject.SetActive(false);
                 return;
             }
 
