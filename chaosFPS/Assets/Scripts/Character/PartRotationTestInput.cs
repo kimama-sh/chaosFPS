@@ -38,6 +38,7 @@ public class PartRotationTestInput : MonoBehaviour
             role == RoleCameraController.ViewRole.Debug;
 
         bool canRotateBody =
+            role == RoleCameraController.ViewRole.Head ||
             role == RoleCameraController.ViewRole.Debug;
 
         // 머리 회전
@@ -76,6 +77,21 @@ public class PartRotationTestInput : MonoBehaviour
                 * Time.deltaTime
             );
         }
+        //11/26에 추가한부분~
+        if (role == RoleCameraController.ViewRole.Head &&
+            rotationController.legMovement != null)
+        {
+            float turn = 0f;
+
+            if (Input.GetKey(KeyCode.Q))
+                turn -= 1f;
+
+            if (Input.GetKey(KeyCode.E))
+                turn += 1f;
+
+            if (turn != 0f)
+                rotationController.legMovement.RotateLegs(turn, Time.deltaTime);
+        }//~11/26에 추가한부분
 
         // 개발용 시점에서만 방향 초기화
         if (role == RoleCameraController.ViewRole.Debug &&

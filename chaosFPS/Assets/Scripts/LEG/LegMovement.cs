@@ -89,20 +89,18 @@ public class LegMovement : MonoBehaviour
         HandleMovement(input, deltaTime);
     }
 
-    private void HandleRotation(
-        LegInputData input,
-        float deltaTime)
+    private void HandleRotation(LegInputData input, float deltaTime)
     {
-        legYaw += input.turn
-            * rotationSpeed
-            * deltaTime;
+        RotateLegs(input.turn, deltaTime);
+    }
 
-        legYaw = Mathf.Repeat(legYaw, 360f);
+    public void RotateLegs(float turn, float deltaTime)
+    {
+        legYaw = Mathf.Repeat(legYaw + turn * rotationSpeed * deltaTime, 360f);
 
         if (characterModel != null)
         {
-            characterModel.rotation =
-                Quaternion.Euler(0f, legYaw, 0f);
+            characterModel.rotation = Quaternion.Euler(0f, legYaw, 0f);
         }
     }
 

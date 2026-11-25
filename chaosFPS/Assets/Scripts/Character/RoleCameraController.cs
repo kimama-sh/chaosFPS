@@ -28,6 +28,8 @@ public class RoleCameraController : MonoBehaviour
     [SerializeField]
     private ViewRole currentView;
 
+    private GameObject partDirectionHud;
+
     public ViewRole CurrentView => currentView;
 
     private void Awake()
@@ -39,6 +41,15 @@ public class RoleCameraController : MonoBehaviour
     private void Start()
     {
         SetView(startView);
+
+        if (headCamera != null && TryGetComponent(out PartRotationController rotation))
+            partDirectionHud = PartDirectionHud.Create(this, rotation);
+    }
+
+    private void OnDestroy()
+    {
+        if (partDirectionHud != null)
+            Destroy(partDirectionHud);
     }
 
     private void Update()
