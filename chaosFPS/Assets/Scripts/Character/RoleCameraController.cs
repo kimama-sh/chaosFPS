@@ -9,13 +9,15 @@ public class RoleCameraController : MonoBehaviour
     {
         Head,
         Body,
-        Debug
+        Debug,
+        Spectator
     }
 
     [Header("Cameras")]
     public Camera headCamera;
     public Camera bodyCamera;
     public Camera debugCamera;
+    public Camera spectatorCamera;
 
     [Header("Controllers")]
     public MapBodyControls mapBodyControls;
@@ -68,6 +70,10 @@ public class RoleCameraController : MonoBehaviour
         {
             SetView(ViewRole.Debug);
         }
+        else if (Input.GetKeyDown(KeyCode.Alpha4))
+        {
+            SetView(ViewRole.Spectator);
+        }
     }
 
     public void SetView(ViewRole role)
@@ -82,8 +88,7 @@ public class RoleCameraController : MonoBehaviour
         // 하체 입력은 개발용 시점에서만 허용
         if (legInput != null)
         {
-            legInput.enabled =
-                role == ViewRole.Debug;
+            legInput.enabled = role == ViewRole.Debug || role == ViewRole.Spectator;
         }
 
         // 머리 및 개발용 회전 입력
@@ -108,6 +113,8 @@ public class RoleCameraController : MonoBehaviour
             debugCamera,
             role == ViewRole.Debug
         );
+
+        SetCamera(spectatorCamera, role == ViewRole.Spectator);
 
         bool showLegsView = role == ViewRole.Debug; // 현재 숫자 3번 시점
 
