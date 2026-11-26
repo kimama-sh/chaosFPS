@@ -27,6 +27,8 @@ public class RoleCameraController : MonoBehaviour
 
     [SerializeField]
     private ViewRole currentView;
+    [SerializeField] private GameObject legsHud;
+    [SerializeField] private GameObject legsSilhouetteCamera;
 
     private GameObject partDirectionHud;
 
@@ -106,6 +108,14 @@ public class RoleCameraController : MonoBehaviour
             debugCamera,
             role == ViewRole.Debug
         );
+
+        bool showLegsView = role == ViewRole.Debug; // 현재 숫자 3번 시점
+
+        if (legsHud != null)
+            legsHud.SetActive(showLegsView);
+
+        if (legsSilhouetteCamera != null)
+            legsSilhouetteCamera.SetActive(showLegsView);
     }
 
     private void SetCamera(Camera cam, bool active)
