@@ -13236,6 +13236,7 @@ GameObject:
   m_Component:
   - component: {fileID: 555934233}
   - component: {fileID: 555934234}
+  - component: {fileID: 555934235}
   m_Layer: 0
   m_Name: SolidWall
   m_TagString: Untagged
@@ -13282,6 +13283,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.6, y: 3, z: 4.396}
   m_Center: {x: 0, y: 1.5, z: 0}
+--- !u!114 &555934235
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 555934232}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9aead97d23bcb504ba4975f2b98dd16f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  drawOrder: 1
+  color: {r: 0.75686276, g: 0.75686276, b: 0.75686276, a: 1}
 --- !u!4 &556390364 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: c3130526265bd9e499b1aa6925da7d7b, type: 3}
@@ -20358,6 +20373,7 @@ GameObject:
   m_Component:
   - component: {fileID: 809783326}
   - component: {fileID: 809783327}
+  - component: {fileID: 809783328}
   m_Layer: 0
   m_Name: SolidWall
   m_TagString: Untagged
@@ -20404,6 +20420,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.6, y: 3, z: 4.396}
   m_Center: {x: 0, y: 1.5, z: 0}
+--- !u!114 &809783328
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 809783325}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9aead97d23bcb504ba4975f2b98dd16f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  drawOrder: 1
+  color: {r: 0.75686276, g: 0.75686276, b: 0.75686276, a: 1}
 --- !u!1 &811550136
 GameObject:
   m_ObjectHideFlags: 0
@@ -29080,6 +29110,7 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1188821707
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29095,7 +29126,7 @@ MonoBehaviour:
   minimapShape:
     center: {x: -21.7, y: -26.770838, z: 19.7}
     rotation: {x: 0, y: 0, z: 0, w: 1}
-    size: {x: 30, y: 30}
+    size: {x: 40, y: 30}
     lockAspectRatio: 0
 --- !u!4 &1188821708
 Transform:
@@ -36005,6 +36036,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1497364988}
   - component: {fileID: 1497364989}
+  - component: {fileID: 1497364990}
   m_Layer: 0
   m_Name: SolidWall
   m_TagString: Untagged
@@ -36051,6 +36083,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.6, y: 3, z: 4.396}
   m_Center: {x: 0, y: 1.5, z: 0}
+--- !u!114 &1497364990
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1497364987}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9aead97d23bcb504ba4975f2b98dd16f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  drawOrder: 1
+  color: {r: 0.75686276, g: 0.75686276, b: 0.75686276, a: 1}
 --- !u!4 &1497986303 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: c3130526265bd9e499b1aa6925da7d7b, type: 3}
@@ -41479,6 +41525,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1725362479}
   - component: {fileID: 1725362480}
+  - component: {fileID: 1725362481}
   m_Layer: 0
   m_Name: SolidWall
   m_TagString: Untagged
@@ -41525,6 +41572,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.6, y: 3, z: 4.396}
   m_Center: {x: 0, y: 1.5, z: 0}
+--- !u!114 &1725362481
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1725362478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9aead97d23bcb504ba4975f2b98dd16f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  drawOrder: 1
+  color: {r: 0.75686276, g: 0.75686276, b: 0.75686276, a: 1}
 --- !u!4 &1725988205 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: c3130526265bd9e499b1aa6925da7d7b, type: 3}
@@ -46723,7 +46784,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1924664579
 MonoBehaviour:
   m_ObjectHideFlags: 0
