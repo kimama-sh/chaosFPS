@@ -1,5 +1,15 @@
 {
   "dependencies": {
+    "com.nickmaltbie.minimaptools": {
+      "version": "https://github.com/nicholas-maltbie/MinimapTools.git#release/latest",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.inputsystem": "1.0.2",
+        "com.unity.textmeshpro": "3.0.6"
+      },
+      "hash": "b3fcd8191cc0690893fd1c72a00a44b1775e62db"
+    },
     "com.unity.animation.rigging": {
       "version": "1.2.1",
       "depth": 0,
@@ -78,6 +88,15 @@
       "depth": 1,
       "source": "registry",
       "dependencies": {},
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.inputsystem": {
+      "version": "1.11.2",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.modules.uielements": "1.0.0"
+      },
       "url": "https://packages.unity.com"
     },
     "com.unity.mathematics": {
