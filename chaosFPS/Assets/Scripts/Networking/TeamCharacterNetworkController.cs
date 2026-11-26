@@ -47,8 +47,39 @@ namespace ChaosFPS.Networking
         [SyncVar(hook = nameof(OnSynchronizedHeadYawChanged))]
         private float synchronizedHeadYaw;
 
+        // 유효한 몸통 각도는 0 이상이다. -1은 아직 각도를 받기 전이다.
+        [SyncVar] private float synchronizedBodyYaw = -1f;
+
         [SyncVar(hook = nameof(OnSynchronizedHeadPitchChanged))]
         private float synchronizedHeadPitch;
+
+        [Server]
+        public void ServerApplyBodyYawInput(float input, float deltaTime)
+        {
+            if (bodyAim != null)
+                bodyAim.Turn(input, deltaTime);
+        }
+
+        private void Update()
+        {
+            if (isClient && !isServer &&
+                partRotation != null && synchronizedBodyYaw >= 0f)
+            {
+                partRotation.SetBodyYaw(synchronizedBodyYaw);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (partRotation == null || bodyAim == null)
+                return;
+
+            if (isServer)
+                synchronizedBodyYaw = partRotation.BodyYaw;
+
+            if (isServer || isClient)
+                bodyAim.AlignToBody();
+        }
 
         public ChaosTeam Team => synchronizedTeam;
         public PartRotationController PartRotation => partRotation;

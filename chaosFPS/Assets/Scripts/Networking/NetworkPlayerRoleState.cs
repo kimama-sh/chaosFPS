@@ -7,11 +7,10 @@ namespace ChaosFPS.Networking
     public sealed class NetworkPlayerRoleState : NetworkBehaviour
     {
         private TeamCharacterNetworkController localHeadViewCharacter;
+        private RoleCameraController localBodyView;
         private ChaosTeam lastLocalViewTeam = ChaosTeam.Unassigned;
         private PlayerRole lastLocalViewRole = PlayerRole.Unassigned;
         private bool hasLocalViewState;
-
-
 
         private const int PlayersPerTeam = 3;
         private const float InputChangeThreshold = 0.001f;
@@ -27,6 +26,8 @@ namespace ChaosFPS.Networking
 
         // 서버에서 유지하는 현재 Head 입력값
         private float serverHeadYawInput;
+        private float serverBodyYawInput;
+        private float lastSentBodyYawInput;
 
         // 로컬 입력을 바꿀 때만 서버에 전송하기 위한 값
         private float lastSentHeadYawInput;
@@ -60,6 +61,7 @@ namespace ChaosFPS.Networking
 
             role = PlayerRole.Unassigned;
             serverHeadYawInput = 0f;
+            serverBodyYawInput = 0f;
 
             ServerPlayers.Add(this);
 
@@ -76,15 +78,27 @@ namespace ChaosFPS.Networking
         private void Update()
         {
             if (isServer)
+            {
                 ServerTickHeadInput();
+                ServerTickBodyInput();
+            }
 
             if (!isLocalPlayer || !NetworkClient.active)
                 return;
 
             UpdateLocalRoleView();
             UpdateLocalHeadInput();
+            UpdateLocalBodyInput();
         }
 
+        private void ClearLocalBodyView()
+        {
+            if (localBodyView == null)
+                return;
+
+            localBodyView.SetTeamBodyView(null);
+            localBodyView = null;
+        }
 
         private void UpdateLocalRoleView()
         {
@@ -95,6 +109,8 @@ namespace ChaosFPS.Networking
 
             if (roleStateChanged)
             {
+                ClearLocalBodyView();
+
                 if (localHeadViewCharacter != null)
                 {
                     localHeadViewCharacter.SetLocalHeadView(false);
@@ -104,6 +120,30 @@ namespace ChaosFPS.Networking
                 lastLocalViewTeam = team;
                 lastLocalViewRole = role;
                 hasLocalViewState = true;
+            }
+
+            if (role == PlayerRole.Body)
+            {
+                if (localBodyView != null)
+                    return;
+
+                var character = TeamCharacterNetworkController.FindClientTeam(team);
+                if (character == null || character.BodyAim == null ||
+                    character.BodyAim.ViewCamera == null)
+                    return;
+
+                foreach (var controller in FindObjectsOfType<RoleCameraController>())
+                {
+                    if (!controller.isActiveAndEnabled ||
+                        controller.gameObject.scene != character.gameObject.scene)
+                        continue;
+
+                    localBodyView = controller;
+                    localBodyView.SetTeamBodyView(character.BodyAim.ViewCamera);
+                    break;
+                }
+
+                return;
             }
 
             if (role != PlayerRole.Head ||
@@ -126,13 +166,14 @@ namespace ChaosFPS.Networking
 
         public override void OnStopClient()
         {
+            ClearLocalBodyView();
+
             if (localHeadViewCharacter != null)
             {
                 localHeadViewCharacter.SetLocalHeadView(false);
                 localHeadViewCharacter = null;
             }
         }
-
 
         private void UpdateLocalHeadInput()
         {
@@ -171,8 +212,7 @@ namespace ChaosFPS.Networking
                 return;
             }
 
-            if (team != ChaosTeam.TeamA &&
-                team != ChaosTeam.TeamB)
+            if (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB)
             {
                 serverHeadYawInput = 0f;
                 return;
@@ -207,6 +247,53 @@ namespace ChaosFPS.Networking
             );
         }
 
+        private void UpdateLocalBodyInput()
+        {
+            float input = 0f;
+
+            if (role == PlayerRole.Body &&
+                localBodyView != null &&
+                !NetworkLobbyPanel.IsTyping)
+            {
+                if (Input.GetKey(KeyCode.J))
+                    input -= 1f;
+
+                if (Input.GetKey(KeyCode.L))
+                    input += 1f;
+            }
+
+            if (input == lastSentBodyYawInput)
+                return;
+
+            lastSentBodyYawInput = input;
+            CmdSetBodyYawInput(input);
+        }
+
+        [Command]
+        private void CmdSetBodyYawInput(float input)
+        {
+            if (float.IsNaN(input) || float.IsInfinity(input))
+                return;
+
+            bool hasTeam = team == ChaosTeam.TeamA || team == ChaosTeam.TeamB;
+            serverBodyYawInput = role == PlayerRole.Body && hasTeam
+                ? Mathf.Clamp(input, -1f, 1f)
+                : 0f;
+        }
+
+        [Server]
+        private void ServerTickBodyInput()
+        {
+            if (role != PlayerRole.Body ||
+                (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB) ||
+                serverBodyYawInput == 0f)
+                return;
+
+            var character = TeamCharacterNetworkController.FindServerTeam(team);
+            if (character != null)
+                character.ServerApplyBodyYawInput(serverBodyYawInput, Time.deltaTime);
+        }
+
         public void RequestRole(PlayerRole requestedRole)
         {
             if (!isLocalPlayer)
@@ -237,8 +324,7 @@ namespace ChaosFPS.Networking
                     if (player == null || player == this)
                         continue;
 
-                    if (player.team == team &&
-                        player.role == requestedRole)
+                    if (player.team == team && player.role == requestedRole)
                     {
                         Debug.Log(
                             $"[Lobby] {requestedRole} is already taken in {team}"
@@ -250,7 +336,10 @@ namespace ChaosFPS.Networking
 
             // 역할을 바꾸거나 취소할 때 이전 입력이 계속 적용되지 않게 함.
             if (role != requestedRole)
+            {
                 serverHeadYawInput = 0f;
+                serverBodyYawInput = 0f;
+            }
 
             role = requestedRole;
 
@@ -272,8 +361,7 @@ namespace ChaosFPS.Networking
                 if (other == null || other == this)
                     continue;
 
-                if (other.Team == Team &&
-                    other.Role == requestedRole)
+                if (other.Team == Team && other.Role == requestedRole)
                     return true;
             }
 

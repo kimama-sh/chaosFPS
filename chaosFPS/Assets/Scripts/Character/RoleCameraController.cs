@@ -35,6 +35,9 @@ public class RoleCameraController : MonoBehaviour
     private bool teamHeadViewActive;
     private Camera previousHeadCamera;
     private ViewRole previousView;
+    private bool teamBodyViewActive;
+    private Camera previousBodyCamera;
+    private ViewRole viewBeforeTeamBody;
 
     public ViewRole CurrentView => currentView;
 
@@ -61,7 +64,7 @@ public class RoleCameraController : MonoBehaviour
     private void Update()
     {
         // 팀 머리 카메라를 보는 동안에는 테스트용 숫자키 전환을 잠근다.
-        if (teamHeadViewActive || NetworkLobbyPanel.IsTyping)
+        if (teamHeadViewActive || teamBodyViewActive || NetworkLobbyPanel.IsTyping)
             return;
 
         if (Input.GetKeyDown(KeyCode.Alpha1))
@@ -101,11 +104,38 @@ public class RoleCameraController : MonoBehaviour
         SetView(previousView);
     }
 
+    public void SetTeamBodyView(Camera teamCamera)
+    {
+        if (teamCamera != null)
+        {
+            if (!teamBodyViewActive)
+            {
+                previousBodyCamera = bodyCamera;
+                viewBeforeTeamBody = currentView;
+            }
+
+            SetCamera(bodyCamera, false);
+            bodyCamera = teamCamera;
+            teamBodyViewActive = true;
+            SetView(ViewRole.Body);
+            return;
+        }
+
+        if (!teamBodyViewActive)
+            return;
+
+        SetCamera(bodyCamera, false);
+        bodyCamera = previousBodyCamera;
+        previousBodyCamera = null;
+        teamBodyViewActive = false;
+        SetView(viewBeforeTeamBody);
+    }
+
     public void SetView(ViewRole role)
     {
         currentView = role;
 
-        mapBodyControls.SetBodyView(role == ViewRole.Body);
+        mapBodyControls.SetBodyView(role == ViewRole.Body && !teamBodyViewActive);
 
         if (legInput != null)
             legInput.enabled = role == ViewRole.Debug || role == ViewRole.Spectator;
