@@ -36,6 +36,7 @@ public class RoleCameraController : MonoBehaviour
     private Camera previousHeadCamera;
     private ViewRole previousView;
     private bool teamBodyViewActive;
+    private BodyAim teamBodyAim;
     private Camera previousBodyCamera;
     private ViewRole viewBeforeTeamBody;
 
@@ -64,7 +65,25 @@ public class RoleCameraController : MonoBehaviour
     private void Update()
     {
         // 팀 머리 카메라를 보는 동안에는 테스트용 숫자키 전환을 잠근다.
-        if (teamHeadViewActive || teamBodyViewActive || NetworkLobbyPanel.IsTyping)
+        if (NetworkLobbyPanel.IsTyping)
+            return;
+
+        if (teamBodyViewActive)
+        {
+            Vector3 mouse = Input.mousePosition;
+
+            if (teamBodyAim != null &&
+                bodyCamera != null &&
+                bodyCamera.pixelRect.Contains((Vector2)mouse) &&
+                !NetworkLobbyPanel.BlocksAim(mouse))
+            {
+                teamBodyAim.SetAim(bodyCamera.ScreenToViewportPoint(mouse));
+            }
+
+            return;
+        }
+
+        if (teamHeadViewActive)
             return;
 
         if (Input.GetKeyDown(KeyCode.Alpha1))
@@ -104,8 +123,10 @@ public class RoleCameraController : MonoBehaviour
         SetView(previousView);
     }
 
-    public void SetTeamBodyView(Camera teamCamera)
+    public void SetTeamBodyView(BodyAim teamAim)
     {
+        Camera teamCamera = teamAim != null ? teamAim.ViewCamera : null;
+
         if (teamCamera != null)
         {
             if (!teamBodyViewActive)
@@ -115,6 +136,8 @@ public class RoleCameraController : MonoBehaviour
             }
 
             SetCamera(bodyCamera, false);
+            teamBodyAim = teamAim;
+            teamBodyAim.SetAim(new Vector2(0.5f, 0.5f));
             bodyCamera = teamCamera;
             teamBodyViewActive = true;
             SetView(ViewRole.Body);
@@ -127,6 +150,7 @@ public class RoleCameraController : MonoBehaviour
         SetCamera(bodyCamera, false);
         bodyCamera = previousBodyCamera;
         previousBodyCamera = null;
+        teamBodyAim = null;
         teamBodyViewActive = false;
         SetView(viewBeforeTeamBody);
     }
@@ -168,5 +192,11 @@ public class RoleCameraController : MonoBehaviour
         AudioListener listener = cam.GetComponent<AudioListener>();
         if (listener != null)
             listener.enabled = active;
+    }
+
+    private void OnGUI()
+    {
+        if (teamBodyViewActive)
+            MapBodyControls.DrawAimReticle(teamBodyAim);
     }
 }

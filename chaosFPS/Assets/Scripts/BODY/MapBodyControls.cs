@@ -185,60 +185,41 @@ namespace ChaosFPS.Body
             }
         }
 
-
         private void OnGUI()
         {
             if (!bodyView)
                 return;
 
-            GUI.Label(
-                new Rect(12, 12, 540, 24),
-                "J / L: Turn   Mouse: Aim   Click / Space: Fire"
-            );
+            GUI.Label(new Rect(12, 12, 540, 24),
+                "J / L: Turn   Mouse: Aim   Click / Space: Fire");
+            GUI.Label(new Rect(12, 36, 540, 24), shotResult ?? "Ready");
 
-            GUI.Label(
-                new Rect(12, 36, 540, 24),
-                shotResult ?? "Ready"
-            );
+            DrawAimReticle(aim);
+        }
 
-            if (Event.current.type != EventType.Repaint)
+        public static void DrawAimReticle(BodyAim bodyAim)
+        {
+            if (Event.current.type != EventType.Repaint ||
+                bodyAim == null ||
+                bodyAim.ViewCamera == null ||
+                !bodyAim.ViewCamera.isActiveAndEnabled)
                 return;
 
-            Vector3 screenAim =
-                aim.ViewCamera.ViewportToScreenPoint(
-                    aim.AimViewport
-                );
+            Vector3 point = bodyAim.ViewCamera.ViewportToScreenPoint(bodyAim.AimViewport);
+            float x = point.x;
+            float y = Screen.height - point.y;
 
-            float x = screenAim.x;
-            float y = Screen.height - screenAim.y;
-
-            Color color = GUI.color;
+            Color previousColor = GUI.color;
 
             GUI.color = Color.black;
-
-            GUI.DrawTexture(
-                new Rect(x - 10, y - 2, 20, 4),
-                Texture2D.whiteTexture
-            );
-
-            GUI.DrawTexture(
-                new Rect(x - 2, y - 10, 4, 20),
-                Texture2D.whiteTexture
-            );
+            GUI.DrawTexture(new Rect(x - 10, y - 2, 20, 4), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x - 2, y - 10, 4, 20), Texture2D.whiteTexture);
 
             GUI.color = Color.white;
+            GUI.DrawTexture(new Rect(x - 9, y - 1, 18, 2), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x - 1, y - 9, 2, 18), Texture2D.whiteTexture);
 
-            GUI.DrawTexture(
-                new Rect(x - 9, y - 1, 18, 2),
-                Texture2D.whiteTexture
-            );
-
-            GUI.DrawTexture(
-                new Rect(x - 1, y - 9, 2, 18),
-                Texture2D.whiteTexture
-            );
-
-            GUI.color = color;
+            GUI.color = previousColor;
         }
 
         public void ShowHit(Transform anchor, int previousHp, int currentHp, int maxHp)

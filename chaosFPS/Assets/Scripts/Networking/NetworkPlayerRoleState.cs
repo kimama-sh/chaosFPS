@@ -139,7 +139,7 @@ namespace ChaosFPS.Networking
                         continue;
 
                     localBodyView = controller;
-                    localBodyView.SetTeamBodyView(character.BodyAim.ViewCamera);
+                    localBodyView.SetTeamBodyView(character.BodyAim);
                     break;
                 }
 
