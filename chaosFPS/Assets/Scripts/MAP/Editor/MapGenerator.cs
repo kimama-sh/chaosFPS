@@ -736,34 +736,19 @@ public static class MapGenerator
     // ========================================
 
     private static void AddWorldBox(
-        Transform parent,
-        Vector3 center,
-        Vector3 size)
+    Transform parent,
+    Vector3 center,
+    Vector3 size)
     {
-        GameObject colliderObject =
-            new GameObject("Collision");
+    GameObject colliderObject = new GameObject(parent.name + "_Collision");
 
-        Undo.RegisterCreatedObjectUndo(
-            colliderObject,
-            "Create Collider"
-        );
+    colliderObject.transform.SetParent(root, false);
+    colliderObject.transform.SetPositionAndRotation(center, Quaternion.identity);
 
-        // Create collider under an unscaled map root
-        // to avoid non-uniform parent scale distortion.
-        colliderObject.transform.SetParent(root, false);
-        colliderObject.transform.position = center;
-        colliderObject.transform.rotation =
-            Quaternion.identity;
+    BoxCollider box = colliderObject.AddComponent<BoxCollider>();
+    box.size = size;
 
-        BoxCollider box =
-            colliderObject.AddComponent<BoxCollider>();
-
-        box.size = size;
-
-        colliderObject.name =
-            parent.name + "_Collision";
-
-        colliderObject.transform.SetParent(parent, true);
+    Undo.RegisterCreatedObjectUndo(colliderObject, "Create Map Collider");
     }
 
     private static Transform CreateGroup(
