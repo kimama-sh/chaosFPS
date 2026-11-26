@@ -6,9 +6,16 @@ namespace ChaosFPS.Networking
 {
     public sealed class NetworkPlayerRoleState : NetworkBehaviour
     {
-        private const int PlayersPerTeam = 3;
+        private TeamCharacterNetworkController localHeadViewCharacter;
+        private ChaosTeam lastLocalViewTeam = ChaosTeam.Unassigned;
+        private PlayerRole lastLocalViewRole = PlayerRole.Unassigned;
+        private bool hasLocalViewState;
 
-        // 서버에서 현재 접속 중인 플레이어 역할 상태를 추적
+
+
+        private const int PlayersPerTeam = 3;
+        private const float InputChangeThreshold = 0.001f;
+
         private static readonly List<NetworkPlayerRoleState> ServerPlayers =
             new List<NetworkPlayerRoleState>();
 
@@ -17,6 +24,13 @@ namespace ChaosFPS.Networking
 
         [SyncVar]
         private PlayerRole role = PlayerRole.Unassigned;
+
+        // 서버에서 유지하는 현재 Head 입력값
+        private float serverHeadYawInput;
+
+        // 로컬 입력을 바꿀 때만 서버에 전송하기 위한 값
+        private float lastSentHeadYawInput;
+        private bool hasSentHeadYawInput;
 
         public ChaosTeam Team => team;
         public PlayerRole Role => role;
@@ -45,9 +59,13 @@ namespace ChaosFPS.Networking
             }
 
             role = PlayerRole.Unassigned;
+            serverHeadYawInput = 0f;
+
             ServerPlayers.Add(this);
 
-            Debug.Log($"[Lobby] Player {netId} assigned to {team}");
+            Debug.Log(
+                $"[Lobby] Player {netId} assigned to {team}"
+            );
         }
 
         public override void OnStopServer()
@@ -55,10 +73,140 @@ namespace ChaosFPS.Networking
             ServerPlayers.Remove(this);
         }
 
-        /// <summary>
-        /// 로컬 플레이어가 역할 선택을 요청할 때 호출합니다.
-        /// 최종 승인 여부는 서버가 결정합니다.
-        /// </summary>
+        private void Update()
+        {
+            if (isServer)
+                ServerTickHeadInput();
+
+            if (!isLocalPlayer || !NetworkClient.active)
+                return;
+
+            UpdateLocalRoleView();
+            UpdateLocalHeadInput();
+        }
+
+
+        private void UpdateLocalRoleView()
+        {
+            bool roleStateChanged =
+                !hasLocalViewState ||
+                team != lastLocalViewTeam ||
+                role != lastLocalViewRole;
+
+            if (roleStateChanged)
+            {
+                if (localHeadViewCharacter != null)
+                {
+                    localHeadViewCharacter.SetLocalHeadView(false);
+                    localHeadViewCharacter = null;
+                }
+
+                lastLocalViewTeam = team;
+                lastLocalViewRole = role;
+                hasLocalViewState = true;
+            }
+
+            if (role != PlayerRole.Head ||
+                (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB))
+            {
+                return;
+            }
+
+            // 캐릭터 씬 오브젝트가 플레이어 상태보다 늦게 준비될 수 있으므로,
+            // 찾을 때까지 다음 프레임에 다시 검색함.
+            if (localHeadViewCharacter != null)
+                return;
+
+            localHeadViewCharacter =
+                TeamCharacterNetworkController.FindClientTeam(team);
+
+            if (localHeadViewCharacter != null)
+                localHeadViewCharacter.SetLocalHeadView(true);
+        }
+
+        public override void OnStopClient()
+        {
+            if (localHeadViewCharacter != null)
+            {
+                localHeadViewCharacter.SetLocalHeadView(false);
+                localHeadViewCharacter = null;
+            }
+        }
+
+
+        private void UpdateLocalHeadInput()
+        {
+            float yawInput = 0f;
+
+            if (role == PlayerRole.Head)
+            {
+                if (Input.GetKey(KeyCode.LeftArrow))
+                    yawInput -= 1f;
+
+                if (Input.GetKey(KeyCode.RightArrow))
+                    yawInput += 1f;
+            }
+
+            if (!hasSentHeadYawInput ||
+                Mathf.Abs(yawInput - lastSentHeadYawInput) >
+                InputChangeThreshold)
+            {
+                CmdSetHeadYawInput(yawInput);
+
+                lastSentHeadYawInput = yawInput;
+                hasSentHeadYawInput = true;
+            }
+        }
+
+        [Command]
+        private void CmdSetHeadYawInput(float input)
+        {
+            if (float.IsNaN(input) || float.IsInfinity(input))
+                return;
+
+            // 0 입력은 역할 변경·키 해제 때 허용해 서버 입력을 정지함.
+            if (Mathf.Abs(input) > InputChangeThreshold &&
+                role != PlayerRole.Head)
+            {
+                return;
+            }
+
+            if (team != ChaosTeam.TeamA &&
+                team != ChaosTeam.TeamB)
+            {
+                serverHeadYawInput = 0f;
+                return;
+            }
+
+            serverHeadYawInput =
+                role == PlayerRole.Head
+                    ? Mathf.Clamp(input, -1f, 1f)
+                    : 0f;
+        }
+
+        [Server]
+        private void ServerTickHeadInput()
+        {
+            if (role != PlayerRole.Head ||
+                (team != ChaosTeam.TeamA &&
+                 team != ChaosTeam.TeamB) ||
+                Mathf.Abs(serverHeadYawInput) <= InputChangeThreshold)
+            {
+                return;
+            }
+
+            TeamCharacterNetworkController character =
+                TeamCharacterNetworkController.FindServerTeam(team);
+
+            if (character == null)
+                return;
+
+            character.ServerApplyHeadYawInput(
+                serverHeadYawInput,
+                Time.deltaTime
+            );
+        }
+
         public void RequestRole(PlayerRole requestedRole)
         {
             if (!isLocalPlayer)
@@ -70,14 +218,18 @@ namespace ChaosFPS.Networking
         [Command]
         private void CmdSelectRole(PlayerRole requestedRole)
         {
-            if (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB)
+            if (team != ChaosTeam.TeamA &&
+                team != ChaosTeam.TeamB)
+            {
                 return;
+            }
 
             if (!IsSelectableRole(requestedRole) &&
                 requestedRole != PlayerRole.Unassigned)
+            {
                 return;
+            }
 
-            // 같은 팀에서 이미 다른 플레이어가 선택한 역할이면 거부
             if (requestedRole != PlayerRole.Unassigned)
             {
                 foreach (NetworkPlayerRoleState player in ServerPlayers)
@@ -85,17 +237,26 @@ namespace ChaosFPS.Networking
                     if (player == null || player == this)
                         continue;
 
-                    if (player.team == team && player.role == requestedRole)
+                    if (player.team == team &&
+                        player.role == requestedRole)
                     {
                         Debug.Log(
-                            $"[Lobby] {requestedRole} is already taken in {team}");
+                            $"[Lobby] {requestedRole} is already taken in {team}"
+                        );
                         return;
                     }
                 }
             }
 
+            // 역할을 바꾸거나 취소할 때 이전 입력이 계속 적용되지 않게 함.
+            if (role != requestedRole)
+                serverHeadYawInput = 0f;
+
             role = requestedRole;
-            Debug.Log($"[Lobby] Player {netId} selected {role}");
+
+            Debug.Log(
+                $"[Lobby] Player {netId} selected {role}"
+            );
         }
 
         private static int CountTeam(ChaosTeam targetTeam)
@@ -113,9 +274,9 @@ namespace ChaosFPS.Networking
 
         private static bool IsSelectableRole(PlayerRole candidate)
         {
-            return candidate == PlayerRole.Head
-                || candidate == PlayerRole.Body
-                || candidate == PlayerRole.Legs;
+            return candidate == PlayerRole.Head ||
+                   candidate == PlayerRole.Body ||
+                   candidate == PlayerRole.Legs;
         }
     }
 }
