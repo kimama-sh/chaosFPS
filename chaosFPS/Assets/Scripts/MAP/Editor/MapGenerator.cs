@@ -151,14 +151,14 @@ public static class MapGenerator
     {
         tiles.Clear();
 
-        // Four corner rooms: 3 x 3 tiles
-        AddRoom(-5, -5);
-        AddRoom(5, -5);
-        AddRoom(-5, 5);
-        AddRoom(5, 5);
+        // Four corner rooms: 3 x 2 tiles
+        AddRoom(-5, -5,1,0,1);
+        AddRoom(5, -5,1,0,1);
+        AddRoom(-5, 5,1,1,0);
+        AddRoom(5, 5,1,1,0);
 
-        // Central room: 3 x 3 tiles
-        AddRoom(0, 0);
+        // Central room: 5 x 5 tiles
+        AddRoom(0, 0,2,2,2);
 
         // Outer corridors and central connections
         for (int i = -5; i <= 5; i++)
@@ -174,11 +174,11 @@ public static class MapGenerator
         }
     }
 
-    private static void AddRoom(int cx, int cz)
+    private static void AddRoom(int cx, int cz, int halfWidth, int south, int north)
     {
-        for (int x = cx - 1; x <= cx + 1; x++)
+        for (int x = cx - halfWidth; x <= cx + halfWidth; x++)
         {
-            for (int z = cz - 1; z <= cz + 1; z++)
+            for (int z = cz - south; z <= cz + north; z++)
             {
                 tiles.Add(new Vector2Int(x, z));
             }
@@ -187,8 +187,8 @@ public static class MapGenerator
 
     private static bool IsCenterRoom(Vector2Int tile)
     {
-        return Mathf.Abs(tile.x) <= 1 &&
-               Mathf.Abs(tile.y) <= 1;
+        return Mathf.Abs(tile.x) <= 2 &&
+            Mathf.Abs(tile.y) <= 2;
     }
 
     private static bool IsOuterRoom(Vector2Int tile)
@@ -456,7 +456,9 @@ public static class MapGenerator
                 new Vector3(-20f - side * 1.25f, 0, -distance),
                 -90f, 1.5f, covers
             );
-
+            if (Mathf.Abs(i) <= 2)
+                continue;
+                
             // 추가: 중앙 가로 연결 통로
             CreateWall(
                 new Vector3(distance, 0, side * 1.25f),
@@ -499,7 +501,7 @@ public static class MapGenerator
             // Two obstacles per room
             CreateObstacle(
                 "Prop_Crate4",
-                center + new Vector3(-3f * sign, 0, 1.5f * sign),
+                center + new Vector3(-3f * sign, 0, 0f),
                 0,
                 Vector3.one * 1.5f,
                 room
@@ -520,7 +522,7 @@ public static class MapGenerator
             );
 
             spawn.position = center +
-                new Vector3(0, 0.1f, 3.5f * sign);
+                new Vector3(0, 0.1f, 0.5f * sign);
 
             spawn.rotation = Quaternion.LookRotation(
                 new Vector3(0, 0, -sign)
