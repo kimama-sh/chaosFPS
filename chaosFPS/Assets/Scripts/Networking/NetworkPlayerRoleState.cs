@@ -259,6 +259,27 @@ namespace ChaosFPS.Networking
             );
         }
 
+        public bool IsRoleTakenByTeammate(PlayerRole requestedRole)
+        {
+            if (team == ChaosTeam.Unassigned || !IsSelectableRole(requestedRole))
+                return false;
+
+            foreach (NetworkIdentity identity in NetworkClient.spawned.Values)
+            {
+                NetworkPlayerRoleState other =
+                    identity.GetComponent<NetworkPlayerRoleState>();
+
+                if (other == null || other == this)
+                    continue;
+
+                if (other.Team == Team &&
+                    other.Role == requestedRole)
+                    return true;
+            }
+
+            return false;
+        }
+
         private static int CountTeam(ChaosTeam targetTeam)
         {
             int count = 0;

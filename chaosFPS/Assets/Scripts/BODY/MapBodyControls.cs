@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using Mirror;
+using ChaosFPS.Networking;
 
 namespace ChaosFPS.Body
 {
@@ -34,7 +35,7 @@ namespace ChaosFPS.Body
 
         private void Update()
         {
-            if (!bodyView)
+            if (!bodyView || NetworkLobbyPanel.IsTyping)
                 return;
 
             float turn =
@@ -45,8 +46,8 @@ namespace ChaosFPS.Body
 
             Vector3 mouse = Input.mousePosition;
 
-            if (!aim.ViewCamera.pixelRect.Contains(
-                new Vector2(mouse.x, mouse.y)))
+            if (NetworkLobbyPanel.BlocksAim(mouse) ||
+                !aim.ViewCamera.pixelRect.Contains(new Vector2(mouse.x, mouse.y)))
                 return;
 
             aim.SetAim(

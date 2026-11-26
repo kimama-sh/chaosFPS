@@ -1,6 +1,6 @@
-
 using UnityEngine;
 using ChaosFPS.Body;
+using ChaosFPS.Networking;
 
 [DefaultExecutionOrder(-50)]
 public class RoleCameraController : MonoBehaviour
@@ -27,12 +27,14 @@ public class RoleCameraController : MonoBehaviour
     [Header("Settings")]
     public ViewRole startView = ViewRole.Debug;
 
-    [SerializeField]
-    private ViewRole currentView;
+    [SerializeField] private ViewRole currentView;
     [SerializeField] private GameObject legsHud;
     [SerializeField] private GameObject legsSilhouetteCamera;
 
     private GameObject partDirectionHud;
+    private bool teamHeadViewActive;
+    private Camera previousHeadCamera;
+    private ViewRole previousView;
 
     public ViewRole CurrentView => currentView;
 
@@ -58,65 +60,66 @@ public class RoleCameraController : MonoBehaviour
 
     private void Update()
     {
+        // 팀 머리 카메라를 보는 동안에는 테스트용 숫자키 전환을 잠근다.
+        if (teamHeadViewActive || NetworkLobbyPanel.IsTyping)
+            return;
+
         if (Input.GetKeyDown(KeyCode.Alpha1))
-        {
             SetView(ViewRole.Head);
-        }
         else if (Input.GetKeyDown(KeyCode.Alpha2))
-        {
             SetView(ViewRole.Body);
-        }
         else if (Input.GetKeyDown(KeyCode.Alpha3))
-        {
             SetView(ViewRole.Debug);
-        }
         else if (Input.GetKeyDown(KeyCode.Alpha4))
-        {
             SetView(ViewRole.Spectator);
+    }
+
+    public void SetTeamHeadView(Camera teamCamera)
+    {
+        if (teamCamera != null)
+        {
+            if (!teamHeadViewActive)
+            {
+                previousHeadCamera = headCamera;
+                previousView = currentView;
+            }
+
+            SetCamera(headCamera, false);
+            headCamera = teamCamera;
+            teamHeadViewActive = true;
+            SetView(ViewRole.Head);
+            return;
         }
+
+        if (!teamHeadViewActive)
+            return;
+
+        SetCamera(headCamera, false);
+        headCamera = previousHeadCamera;
+        previousHeadCamera = null;
+        teamHeadViewActive = false;
+        SetView(previousView);
     }
 
     public void SetView(ViewRole role)
     {
         currentView = role;
 
-        // 기존 몸통 조작 및 사격 연동
-        mapBodyControls.SetBodyView(
-            role == ViewRole.Body
-        );
+        mapBodyControls.SetBodyView(role == ViewRole.Body);
 
-        // 하체 입력은 개발용 시점에서만 허용
         if (legInput != null)
-        {
             legInput.enabled = role == ViewRole.Debug || role == ViewRole.Spectator;
-        }
 
-        // 머리 및 개발용 회전 입력
+        // 팀 머리의 화살표 입력은 네트워크 쪽에서 처리한다.
         if (testInput != null)
-        {
-            testInput.enabled =
-                role != ViewRole.Body;
-        }
+            testInput.enabled = !teamHeadViewActive && role != ViewRole.Body;
 
-        // 카메라 전환
-        SetCamera(
-            headCamera,
-            role == ViewRole.Head
-        );
-
-        SetCamera(
-            bodyCamera,
-            role == ViewRole.Body
-        );
-
-        SetCamera(
-            debugCamera,
-            role == ViewRole.Debug
-        );
-
+        SetCamera(headCamera, role == ViewRole.Head);
+        SetCamera(bodyCamera, role == ViewRole.Body);
+        SetCamera(debugCamera, role == ViewRole.Debug);
         SetCamera(spectatorCamera, role == ViewRole.Spectator);
 
-        bool showLegsView = role == ViewRole.Debug; // 현재 숫자 3번 시점
+        bool showLegsView = role == ViewRole.Debug;
 
         if (legsHud != null)
             legsHud.SetActive(showLegsView);
@@ -132,12 +135,8 @@ public class RoleCameraController : MonoBehaviour
 
         cam.enabled = active;
 
-        AudioListener listener =
-            cam.GetComponent<AudioListener>();
-
+        AudioListener listener = cam.GetComponent<AudioListener>();
         if (listener != null)
-        {
             listener.enabled = active;
-        }
     }
 }

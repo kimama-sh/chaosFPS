@@ -15,7 +15,7 @@ namespace ChaosFPS.Networking
         private void OnGUI()
         {
             // 각 클라이언트의 자기 플레이어에서만 표시
-            if (!isLocalPlayer || !NetworkClient.active)
+            if (NetworkLobbyPanel.IsActive || !isLocalPlayer || !NetworkClient.active)
                 return;
 
             if (roleState == null)
@@ -52,7 +52,7 @@ namespace ChaosFPS.Networking
 
         private void DrawRoleButton(PlayerRole requestedRole, string label)
         {
-            bool taken = IsTakenByTeammate(requestedRole);
+            bool taken = roleState.IsRoleTakenByTeammate(requestedRole);
             bool canSelect = !taken || roleState.Role == requestedRole;
 
             bool previousEnabled = GUI.enabled;
@@ -66,24 +66,6 @@ namespace ChaosFPS.Networking
                 roleState.RequestRole(requestedRole);
 
             GUI.enabled = previousEnabled;
-        }
-
-        private bool IsTakenByTeammate(PlayerRole requestedRole)
-        {
-            foreach (NetworkIdentity identity in NetworkClient.spawned.Values)
-            {
-                NetworkPlayerRoleState other =
-                    identity.GetComponent<NetworkPlayerRoleState>();
-
-                if (other == null || other == roleState)
-                    continue;
-
-                if (other.Team == roleState.Team &&
-                    other.Role == requestedRole)
-                    return true;
-            }
-
-            return false;
         }
     }
 }

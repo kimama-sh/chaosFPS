@@ -12,6 +12,7 @@ namespace ChaosFPS.Networking
 
         private Camera previousMainCamera;
         private AudioListener previousMainAudioListener;
+        private RoleCameraController integrationView;
         private bool previousMainCameraWasEnabled;
         private bool previousMainAudioListenerWasEnabled;
 
@@ -83,6 +84,25 @@ namespace ChaosFPS.Networking
             }
 
             AudioListener headListener = headCamera.GetComponent<AudioListener>();
+            if (active)
+            {
+                foreach (var controller in FindObjectsOfType<RoleCameraController>())
+                {
+                    if (!controller.isActiveAndEnabled ||
+                        controller.gameObject.scene != gameObject.scene)
+                        continue;
+
+                    integrationView = controller;
+                    integrationView.SetTeamHeadView(headCamera);
+                    return;
+                }
+            }
+            else if (integrationView != null)
+            {
+                integrationView.SetTeamHeadView(null);
+                integrationView = null;
+                return;
+            }
 
             if (active)
             {
