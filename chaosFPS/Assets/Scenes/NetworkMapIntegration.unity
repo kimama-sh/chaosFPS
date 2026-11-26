@@ -834,7 +834,7 @@ MonoBehaviour:
   offlineSceneLoadDelay: 0
   transport: {fileID: 1204047847}
   networkAddress: 127.0.0.1
-  maxConnections: 100
+  maxConnections: 6
   disconnectInactiveConnections: 0
   disconnectInactiveTimeout: 60
   authenticator: {fileID: 0}
