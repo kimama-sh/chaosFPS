@@ -28356,6 +28356,8 @@ MonoBehaviour:
   legInput: {fileID: 1557884815}
   startView: 2
   currentView: 0
+  legsHud: {fileID: 1097086997}
+  legsSilhouetteCamera: {fileID: 1114467364}
 --- !u!1001 &1129352717
 PrefabInstance:
   m_ObjectHideFlags: 0
