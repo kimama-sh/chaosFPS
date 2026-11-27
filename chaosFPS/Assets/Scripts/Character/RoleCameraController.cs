@@ -31,10 +31,10 @@ public class RoleCameraController : MonoBehaviour
     [SerializeField] private GameObject legsHud;
     [SerializeField] private GameObject legsSilhouetteCamera;
 
-    private GameObject partDirectionHud;
     private bool teamHeadViewActive;
     private Camera previousHeadCamera;
     private ViewRole previousView;
+
     private bool teamBodyViewActive;
     private BodyAim teamBodyAim;
     private Camera previousBodyCamera;
@@ -51,20 +51,11 @@ public class RoleCameraController : MonoBehaviour
     private void Start()
     {
         SetView(startView);
-
-        if (headCamera != null && TryGetComponent(out PartRotationController rotation))
-            partDirectionHud = PartDirectionHud.Create(this, rotation);
-    }
-
-    private void OnDestroy()
-    {
-        if (partDirectionHud != null)
-            Destroy(partDirectionHud);
     }
 
     private void Update()
     {
-        // 팀 머리 카메라를 보는 동안에는 테스트용 숫자키 전환을 잠근다.
+        // 입력 중인 UI가 있으면 카메라 전환 입력을 처리하지 않는다.
         if (NetworkLobbyPanel.IsTyping)
             return;
 
@@ -77,7 +68,9 @@ public class RoleCameraController : MonoBehaviour
                 bodyCamera.pixelRect.Contains((Vector2)mouse) &&
                 !NetworkLobbyPanel.BlocksAim(mouse))
             {
-                teamBodyAim.SetAim(bodyCamera.ScreenToViewportPoint(mouse));
+                teamBodyAim.SetAim(
+                    bodyCamera.ScreenToViewportPoint(mouse)
+                );
             }
 
             return;
@@ -125,7 +118,9 @@ public class RoleCameraController : MonoBehaviour
 
     public void SetTeamBodyView(BodyAim teamAim)
     {
-        Camera teamCamera = teamAim != null ? teamAim.ViewCamera : null;
+        Camera teamCamera = teamAim != null
+            ? teamAim.ViewCamera
+            : null;
 
         if (teamCamera != null)
         {
@@ -159,14 +154,21 @@ public class RoleCameraController : MonoBehaviour
     {
         currentView = role;
 
-        mapBodyControls.SetBodyView(role == ViewRole.Body && !teamBodyViewActive);
+        mapBodyControls.SetBodyView(
+            role == ViewRole.Body && !teamBodyViewActive
+        );
 
         if (legInput != null)
-            legInput.enabled = role == ViewRole.Debug || role == ViewRole.Spectator;
+        {
+            legInput.enabled =
+                role == ViewRole.Debug ||
+                role == ViewRole.Spectator;
+        }
 
-        // 팀 머리의 화살표 입력은 네트워크 쪽에서 처리한다.
+        // 팀 Head 시점 입력은 네트워크 쪽에서 처리한다.
         if (testInput != null)
-            testInput.enabled = !teamHeadViewActive && role != ViewRole.Body;
+            testInput.enabled = !teamHeadViewActive &&
+                                role != ViewRole.Body;
 
         SetCamera(headCamera, role == ViewRole.Head);
         SetCamera(bodyCamera, role == ViewRole.Body);

@@ -13,9 +13,10 @@ namespace ChaosFPS.Networking
         private Camera previousMainCamera;
         private AudioListener previousMainAudioListener;
         private RoleCameraController integrationView;
+        private GameObject partDirectionHud;
+
         private bool previousMainCameraWasEnabled;
         private bool previousMainAudioListenerWasEnabled;
-
 
         [Header("Server setup")]
         [SerializeField]
@@ -48,7 +49,8 @@ namespace ChaosFPS.Networking
         private float synchronizedHeadYaw;
 
         // 유효한 몸통 각도는 0 이상이다. -1은 아직 각도를 받기 전이다.
-        [SyncVar] private float synchronizedBodyYaw = -1f;
+        [SyncVar]
+        private float synchronizedBodyYaw = -1f;
 
         [SyncVar(hook = nameof(OnSynchronizedHeadPitchChanged))]
         private float synchronizedHeadPitch;
@@ -62,8 +64,10 @@ namespace ChaosFPS.Networking
 
         private void Update()
         {
-            if (isClient && !isServer &&
-                partRotation != null && synchronizedBodyYaw >= 0f)
+            if (isClient &&
+                !isServer &&
+                partRotation != null &&
+                synchronizedBodyYaw >= 0f)
             {
                 partRotation.SetBodyYaw(synchronizedBodyYaw);
             }
@@ -110,18 +114,34 @@ namespace ChaosFPS.Networking
         {
             if (headCamera == null)
             {
-                Debug.LogError($"[{name}] Head Camera reference is missing.", this);
+                SetDirectionHudActive(false);
+
+                if (active)
+                {
+                    Debug.LogError(
+                        $"[{name}] Head Camera reference is missing.",
+                        this
+                    );
+                }
+
                 return;
             }
 
-            AudioListener headListener = headCamera.GetComponent<AudioListener>();
+            SetDirectionHudActive(active);
+
+            AudioListener headListener =
+                headCamera.GetComponent<AudioListener>();
+
             if (active)
             {
-                foreach (var controller in FindObjectsOfType<RoleCameraController>())
+                foreach (var controller
+                         in FindObjectsOfType<RoleCameraController>())
                 {
                     if (!controller.isActiveAndEnabled ||
                         controller.gameObject.scene != gameObject.scene)
+                    {
                         continue;
+                    }
 
                     integrationView = controller;
                     integrationView.SetTeamHeadView(headCamera);
@@ -141,10 +161,13 @@ namespace ChaosFPS.Networking
                 {
                     Camera currentMainCamera = Camera.main;
 
-                    if (currentMainCamera != null && currentMainCamera != headCamera)
+                    if (currentMainCamera != null &&
+                        currentMainCamera != headCamera)
                     {
                         previousMainCamera = currentMainCamera;
-                        previousMainCameraWasEnabled = currentMainCamera.enabled;
+                        previousMainCameraWasEnabled =
+                            currentMainCamera.enabled;
+
                         previousMainAudioListener =
                             currentMainCamera.GetComponent<AudioListener>();
 
@@ -155,7 +178,9 @@ namespace ChaosFPS.Networking
                         currentMainCamera.enabled = false;
 
                         if (previousMainAudioListener != null)
+                        {
                             previousMainAudioListener.enabled = false;
+                        }
                     }
                 }
 
@@ -174,7 +199,8 @@ namespace ChaosFPS.Networking
 
             if (previousMainCamera != null)
             {
-                previousMainCamera.enabled = previousMainCameraWasEnabled;
+                previousMainCamera.enabled =
+                    previousMainCameraWasEnabled;
 
                 if (previousMainAudioListener != null)
                 {
@@ -187,13 +213,37 @@ namespace ChaosFPS.Networking
             previousMainAudioListener = null;
         }
 
+        private void SetDirectionHudActive(bool active)
+        {
+            if (!active)
+            {
+                if (partDirectionHud != null)
+                    partDirectionHud.SetActive(false);
+
+                return;
+            }
+
+            if (partDirectionHud == null && partRotation != null)
+                partDirectionHud = PartDirectionHud.Create(partRotation);
+
+            if (partDirectionHud != null)
+                partDirectionHud.SetActive(true);
+        }
+
+        private void OnDestroy()
+        {
+            if (partDirectionHud != null)
+                Destroy(partDirectionHud);
+        }
+
         public static TeamCharacterNetworkController FindClientTeam(
             ChaosTeam requestedTeam)
         {
             if (!NetworkClient.active)
                 return null;
 
-            foreach (NetworkIdentity identity in NetworkClient.spawned.Values)
+            foreach (NetworkIdentity identity in
+                     NetworkClient.spawned.Values)
             {
                 if (identity == null)
                     continue;
@@ -201,13 +251,15 @@ namespace ChaosFPS.Networking
                 TeamCharacterNetworkController character =
                     identity.GetComponent<TeamCharacterNetworkController>();
 
-                if (character != null && character.Team == requestedTeam)
+                if (character != null &&
+                    character.Team == requestedTeam)
+                {
                     return character;
+                }
             }
 
             return null;
         }
-
 
         public override void OnStartServer()
         {
@@ -253,15 +305,16 @@ namespace ChaosFPS.Networking
         }
 
         [Server]
-        public void ServerApplyHeadYawInput(float input, float deltaTime)
+        public void ServerApplyHeadYawInput(
+            float input,
+            float deltaTime)
         {
             if (partRotation == null)
                 return;
 
             input = Mathf.Clamp(input, -1f, 1f);
 
-            float yawDelta =
-                input * headYawSpeed * deltaTime;
+            float yawDelta = input * headYawSpeed * deltaTime;
 
             partRotation.RotateHead(yawDelta, 0f);
 
@@ -302,7 +355,8 @@ namespace ChaosFPS.Networking
             if (!NetworkServer.active)
                 return null;
 
-            foreach (NetworkIdentity identity in NetworkServer.spawned.Values)
+            foreach (NetworkIdentity identity in
+                     NetworkServer.spawned.Values)
             {
                 if (identity == null)
                     continue;
