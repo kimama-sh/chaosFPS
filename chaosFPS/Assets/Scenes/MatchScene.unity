@@ -678,6 +678,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   shotOrigin: {fileID: 2000000012}
+--- !u!114 &871279469
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1557884811}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d371d6da1c77324093f9fe8ec7656f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  forwardKey: 119
+  turnLeftKey: 113
+  turnRightKey: 101
+  jumpKey: 32
+  sprintKey: 304
+  interactKey: 102
+  toggleMapKey: 109
 --- !u!1001 &892798261
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -854,7 +873,7 @@ MonoBehaviour:
   spectatorCamera: {fileID: 4300010002}
   mapBodyControls: {fileID: 2000000001}
   testInput: {fileID: 1557884817}
-  legInput: {fileID: 1557884815}
+  legInput: {fileID: 0}
   startView: 0
   currentView: 0
   legsHud: {fileID: 4300001116}
@@ -1175,7 +1194,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1557884813}
   - component: {fileID: 1557884812}
-  - component: {fileID: 1557884815}
   - component: {fileID: 1557884814}
   - component: {fileID: 1557884816}
   - component: {fileID: 2000000001}
@@ -1184,6 +1202,7 @@ GameObject:
   - component: {fileID: 1128766772}
   - component: {fileID: 832147828}
   - component: {fileID: 4300001540}
+  - component: {fileID: 871279469}
   m_Layer: 0
   m_Name: PlayerRoot
   m_TagString: Untagged
@@ -1247,7 +1266,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de364c90721252f4cb96731a3960f79c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  inputSource: {fileID: 1557884815}
+  inputSource: {fileID: 871279469}
   characterModel: {fileID: 740468901}
   walkSpeed: 3.5
   runSpeed: 6
@@ -1255,28 +1274,6 @@ MonoBehaviour:
   jumpHeight: 1
   gravity: -20
   TerrainSpeedMultiplier: 1
---- !u!114 &1557884815
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1557884811}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 50b05f43818b9824f9782e1763808d31, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  forwardKey: 119
-  backwardKey: 115
-  leftKey: 97
-  rightKey: 100
-  turnLeftKey: 113
-  turnRightKey: 101
-  jumpKey: 32
-  sprintKey: 304
-  interactKey: 102
-  toggleMapKey: 109
 --- !u!114 &1557884816
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1459,7 +1456,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   aim: {fileID: 2000000002}
-  legInput: {fileID: 1557884815}
+  legInput: {fileID: 871279469}
   mapCamera: {fileID: 604809001}
   characterModel: {fileID: 740468901}
   hitHealthBar: {fileID: 2098000001}
