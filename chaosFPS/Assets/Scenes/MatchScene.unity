@@ -816,6 +816,26 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e206532e9bc50a548b42207be46e57cf, type: 3}
+--- !u!114 &1052880106
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4300001142}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f57f1280df43804a907eb4851498161, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerRoot: {fileID: 1557884813}
+  proximityShader: {fileID: 4800000, guid: f6dff453a063b604a9bf6f09be46383e, type: 3}
+  environmentLayers:
+    serializedVersion: 2
+    m_Bits: 1
+  revealDistance: 1.8
+  centerHeight: 0.9
+  surfaceBrightness: 0.22
 --- !u!114 &1128766772
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29273,6 +29293,7 @@ GameObject:
   - component: {fileID: 4300001143}
   - component: {fileID: 4300001144}
   - component: {fileID: 4300001145}
+  - component: {fileID: 1052880106}
   m_Layer: 0
   m_Name: LegsSilhouetteCamera
   m_TagString: Untagged
@@ -53561,8 +53582,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 729228a2a60f4d0faa9b53df9d940af5, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   manager: {fileID: 1204047848}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
