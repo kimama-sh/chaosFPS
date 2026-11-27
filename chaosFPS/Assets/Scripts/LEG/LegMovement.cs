@@ -24,6 +24,9 @@ public class LegMovement : MonoBehaviour
 
     private CharacterController controller;
 
+    private bool networkInputDriven;
+
+
     private float verticalVelocity;
     private float legYaw;
 
@@ -56,6 +59,9 @@ public class LegMovement : MonoBehaviour
 
     private void Update()
     {
+        if (networkInputDriven)
+            return;
+
         LegInputData input = new LegInputData();
 
         if (inputSource != null &&
@@ -66,6 +72,13 @@ public class LegMovement : MonoBehaviour
 
         Simulate(input, Time.deltaTime);
     }
+
+
+    public void SetNetworkInputDriven(bool driven)
+    {
+        networkInputDriven = driven;
+    }
+
 
     // Can also be called by a network controller.
     public void Simulate(

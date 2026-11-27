@@ -1,4 +1,5 @@
-
+using Mirror;
+using ChaosFPS.Networking;
 using UnityEngine;
 
 [DefaultExecutionOrder(50)]
@@ -30,6 +31,10 @@ public class PartRotationTestInput : MonoBehaviour
         if (rotationController == null ||
             roleCameraController == null)
             return;
+
+        if (!NetworkPlayerRoleState.LocalMatchStarted)
+            return;
+
 
         var role = roleCameraController.CurrentView;
 
