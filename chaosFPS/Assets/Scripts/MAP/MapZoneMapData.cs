@@ -84,10 +84,14 @@ public sealed class MapZoneMapData : MonoBehaviour
 
         return new[]
         {
-            transform.TransformPoint(center + new Vector3(-half, 0f, -half)),
-            transform.TransformPoint(center + new Vector3(-half, 0f,  half)),
-            transform.TransformPoint(center + new Vector3( half, 0f,  half)),
-            transform.TransformPoint(center + new Vector3( half, 0f, -half))
+            transform.TransformPoint(
+                center + new Vector3(-half, 0f, -half)),
+            transform.TransformPoint(
+                center + new Vector3(-half, 0f, half)),
+            transform.TransformPoint(
+                center + new Vector3(half, 0f, half)),
+            transform.TransformPoint(
+                center + new Vector3(half, 0f, -half))
         };
     }
 

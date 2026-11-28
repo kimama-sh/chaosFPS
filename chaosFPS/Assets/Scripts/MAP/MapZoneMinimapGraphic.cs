@@ -9,6 +9,14 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
     [SerializeField, Min(0.5f)] private float borderThickness = 3.5f;
     [SerializeField] private Color borderColor = Color.black;
 
+    private static readonly Vector2Int[] FloodDirections =
+    {
+        Vector2Int.left,
+        Vector2Int.right,
+        Vector2Int.up,
+        Vector2Int.down
+    };
+
     private SimpleStaticMinimap minimap;
     private MapZoneMapData mapData;
     private MapZoneProgressionTest progression;
@@ -54,7 +62,12 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
         foreach (MapZoneTile entry in zoneTiles)
             allMapTiles.Add(entry.Tile);
 
-        // 금지 예정·활성 타일을 그림.
+        // 맵 외부와 연결된 빈 공간을 찾는다.
+        // 이 공간 쪽 경계만 그려 내부 벽·둘러싸인 빈 공간의 선을 제외한다.
+        HashSet<Vector2Int> exteriorEmptyTiles =
+            FindExteriorEmptyTiles(allMapTiles);
+
+        // 금지 예정·활성 타일을 그린다.
         if (progression != null)
         {
             foreach (MapZoneTile entry in zoneTiles)
@@ -74,7 +87,7 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
                     continue;
                 }
 
-                // 중앙 구역은 최종 전투 구역이므로 표시하지 않음.
+                // 중앙 구역은 최종 전투 구역이므로 표시하지 않는다.
                 if (!MapZoneDefinition.IsBanEligible(entry.Zone))
                     continue;
 
@@ -83,24 +96,112 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
             }
         }
 
-        // 타일 데이터의 바깥쪽 노출 면만 연결해 전체 맵 외곽선을 그림.
+        // 맵 외부와 연결된 빈 공간에 접한 외곽 경계만 그린다.
         foreach (MapZoneTile entry in zoneTiles)
         {
-            Vector2[] corners = GetTileLocalCorners(entry.Tile, rect);
-            Vector2 tileCenter = (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25f;
+            Vector2Int tile = entry.Tile;
+            Vector2[] corners = GetTileLocalCorners(tile, rect);
+            Vector2 tileCenter =
+                (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25f;
 
-            if (!allMapTiles.Contains(entry.Tile + Vector2Int.left))
-                AddBorderSegment(vertexHelper, corners[0], corners[1], tileCenter);
+            Vector2Int leftTile = tile + Vector2Int.left;
+            if (!allMapTiles.Contains(leftTile) &&
+                exteriorEmptyTiles.Contains(leftTile))
+            {
+                AddBorderSegment(
+                    vertexHelper, corners[0], corners[1], tileCenter);
+            }
 
-            if (!allMapTiles.Contains(entry.Tile + Vector2Int.up))
-                AddBorderSegment(vertexHelper, corners[1], corners[2], tileCenter);
+            Vector2Int upperTile = tile + Vector2Int.up;
+            if (!allMapTiles.Contains(upperTile) &&
+                exteriorEmptyTiles.Contains(upperTile))
+            {
+                AddBorderSegment(
+                    vertexHelper, corners[1], corners[2], tileCenter);
+            }
 
-            if (!allMapTiles.Contains(entry.Tile + Vector2Int.right))
-                AddBorderSegment(vertexHelper, corners[2], corners[3], tileCenter);
+            Vector2Int rightTile = tile + Vector2Int.right;
+            if (!allMapTiles.Contains(rightTile) &&
+                exteriorEmptyTiles.Contains(rightTile))
+            {
+                AddBorderSegment(
+                    vertexHelper, corners[2], corners[3], tileCenter);
+            }
 
-            if (!allMapTiles.Contains(entry.Tile + Vector2Int.down))
-                AddBorderSegment(vertexHelper, corners[3], corners[0], tileCenter);
+            Vector2Int lowerTile = tile + Vector2Int.down;
+            if (!allMapTiles.Contains(lowerTile) &&
+                exteriorEmptyTiles.Contains(lowerTile))
+            {
+                AddBorderSegment(
+                    vertexHelper, corners[3], corners[0], tileCenter);
+            }
         }
+    }
+
+    private static HashSet<Vector2Int> FindExteriorEmptyTiles(
+        HashSet<Vector2Int> mapTiles)
+    {
+        HashSet<Vector2Int> exterior = new HashSet<Vector2Int>();
+
+        if (mapTiles == null || mapTiles.Count == 0)
+            return exterior;
+
+        int minX = int.MaxValue;
+        int maxX = int.MinValue;
+        int minY = int.MaxValue;
+        int maxY = int.MinValue;
+
+        foreach (Vector2Int tile in mapTiles)
+        {
+            if (tile.x < minX)
+                minX = tile.x;
+            if (tile.x > maxX)
+                maxX = tile.x;
+            if (tile.y < minY)
+                minY = tile.y;
+            if (tile.y > maxY)
+                maxY = tile.y;
+        }
+
+        // 전체 맵보다 한 칸 넓은 검색 영역을 만들어 바깥에서 flood fill한다.
+        int searchMinX = minX - 1;
+        int searchMaxX = maxX + 1;
+        int searchMinY = minY - 1;
+        int searchMaxY = maxY + 1;
+
+        Queue<Vector2Int> queue = new Queue<Vector2Int>();
+        Vector2Int start = new Vector2Int(searchMinX, searchMinY);
+
+        if (mapTiles.Contains(start))
+            return exterior;
+
+        exterior.Add(start);
+        queue.Enqueue(start);
+
+        while (queue.Count > 0)
+        {
+            Vector2Int current = queue.Dequeue();
+
+            foreach (Vector2Int direction in FloodDirections)
+            {
+                Vector2Int next = current + direction;
+
+                if (next.x < searchMinX ||
+                    next.x > searchMaxX ||
+                    next.y < searchMinY ||
+                    next.y > searchMaxY)
+                {
+                    continue;
+                }
+
+                if (mapTiles.Contains(next) || !exterior.Add(next))
+                    continue;
+
+                queue.Enqueue(next);
+            }
+        }
+
+        return exterior;
     }
 
     private Vector2[] GetTileLocalCorners(Vector2Int tile, Rect rect)
