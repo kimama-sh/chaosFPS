@@ -46,6 +46,10 @@ public class RoleCameraController : MonoBehaviour
     {
         if (legInput == null)
             legInput = GetComponent<LegInputSource>();
+
+        // 디버그 캐릭터와 네트워크 캐릭터 모두 같은 HUD 관리자를 사용한다.
+        if (GetComponent<PartDirectionHudController>() == null)
+            gameObject.AddComponent<PartDirectionHudController>();
     }
 
     private void Start()
@@ -87,6 +91,28 @@ public class RoleCameraController : MonoBehaviour
             SetView(ViewRole.Debug);
         else if (Input.GetKeyDown(KeyCode.Alpha4))
             SetView(ViewRole.Spectator);
+    }
+
+    public PartRotationController GetHeadHudRotationTarget()
+    {
+        // 네트워크 Head 시점이면 팀 캐릭터의 Head Camera가 속한 캐릭터를 사용한다.
+        if (teamHeadViewActive)
+        {
+            return headCamera != null
+                ? headCamera.GetComponentInParent<PartRotationController>()
+                : null;
+        }
+
+        // 오프라인 디버그 PlayerRoot에서는 자기 캐릭터의 각도를 사용한다.
+        PartRotationController localRotation =
+            GetComponent<PartRotationController>();
+
+        if (localRotation != null)
+            return localRotation;
+
+        return headCamera != null
+            ? headCamera.GetComponentInParent<PartRotationController>()
+            : null;
     }
 
     public void SetTeamHeadView(Camera teamCamera)

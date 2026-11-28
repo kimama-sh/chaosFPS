@@ -4,20 +4,23 @@ using ChaosFPS.Body;
 using ChaosFPS.Networking;
 using Mirror;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 [DisallowMultipleComponent]
 public sealed class MapZoneProgressionTest : MonoBehaviour
 {
     private const int DamagePerSecond = 1;
+    private const int InitialPreviewZoneCount = 2;
 
     [Header("Map References")]
     [SerializeField] private MapZoneMapData mapData;
-    [SerializeField, Min(0.01f)] private float overlayHeight = 0.08f;
 
-    [Header("Test Characters")]
+    [Header("Network Test Characters (optional)")]
     [SerializeField] private TeamCharacterNetworkController teamACharacter;
     [SerializeField] private TeamCharacterNetworkController teamBCharacter;
+
+    [Header("Offline Debug Character (optional)")]
+    [SerializeField] private Transform debugPlayerRoot;
+    [SerializeField] private CharacterHealth debugPlayerHealth;
 
     [Header("Zone Timing")]
     [SerializeField, Min(1f)] private float previewDuration = 30f;
@@ -28,20 +31,14 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
     private readonly List<MapZoneId> previewZones =
         new List<MapZoneId>();
 
-    private readonly Dictionary<Vector2Int, MeshRenderer> tileOverlays =
-        new Dictionary<Vector2Int, MeshRenderer>();
-
-    private readonly Dictionary<TeamCharacterNetworkController, float> damageTimers =
-        new Dictionary<TeamCharacterNetworkController, float>();
+    private readonly Dictionary<CharacterHealth, float> damageTimers =
+        new Dictionary<CharacterHealth, float>();
 
     private readonly System.Random random = new System.Random();
 
-    private Transform overlayRoot;
-    private Material activeMaterial;
-    private Material previewMaterial;
-
     private bool testRunning;
     private bool testComplete;
+    private bool useOfflineDebugCharacter;
     private float previewRemaining;
     private string statusMessage = "";
 
@@ -61,6 +58,7 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
     {
         ResolveMapData();
         ResolveTestCharacters();
+        ResolveDebugCharacter();
     }
 
     private void Update()
@@ -74,10 +72,27 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
         if (previewRemaining <= 0f)
             ActivatePreviewZones();
 
-        if (activeZones.Count > 0)
+        if (activeZones.Count == 0)
+            return;
+
+        if (useOfflineDebugCharacter)
         {
-            ApplyDamage(teamACharacter, Time.deltaTime);
-            ApplyDamage(teamBCharacter, Time.deltaTime);
+            ApplyDamage(
+                debugPlayerRoot,
+                debugPlayerHealth,
+                Time.deltaTime);
+        }
+        else
+        {
+            ApplyDamage(
+                teamACharacter != null ? teamACharacter.transform : null,
+                teamACharacter != null ? teamACharacter.Health : null,
+                Time.deltaTime);
+
+            ApplyDamage(
+                teamBCharacter != null ? teamBCharacter.transform : null,
+                teamBCharacter != null ? teamBCharacter.Health : null,
+                Time.deltaTime);
         }
 #endif
     }
@@ -89,7 +104,7 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
             return;
 
         const float panelWidth = 390f;
-        const float panelHeight = 220f;
+        const float panelHeight = 230f;
 
         GUI.Box(
             new Rect(14f, 14f, panelWidth, panelHeight),
@@ -116,6 +131,11 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
         }
         else if (testRunning)
         {
+            GUILayout.Label(
+                useOfflineDebugCharacter
+                    ? "대상: 오프라인 디버그 PlayerRoot"
+                    : "대상: Team A / Team B 캐릭터");
+
             GUILayout.Label(
                 $"다음 활성화까지: " +
                 $"{Mathf.CeilToInt(Mathf.Max(0f, previewRemaining))}초");
@@ -170,6 +190,7 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
 
         ResolveMapData();
         ResolveTestCharacters();
+        ResolveDebugCharacter();
 
         if (mapData == null)
         {
@@ -181,46 +202,105 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
             return;
         }
 
-        if (teamACharacter == null || teamBCharacter == null)
+        bool hasTeamCharacters =
+            teamACharacter != null &&
+            teamBCharacter != null;
+
+        useOfflineDebugCharacter = !hasTeamCharacters;
+
+        if (useOfflineDebugCharacter && debugPlayerRoot == null)
         {
             statusMessage =
-                "TeamACharacter와 TeamBCharacter의 " +
-                "TeamCharacterNetworkController를 찾지 못했습니다.";
+                "Team A/B 캐릭터가 없고 오프라인 PlayerRoot도 찾지 못했습니다. " +
+                "같은 씬의 PlayerRoot에 RoleCameraController가 있는지 확인하세요.";
 
             Debug.LogError($"[{name}] {statusMessage}", this);
             return;
         }
 
+        activeZones.Clear();
+        previewZones.Clear();
+        damageTimers.Clear();
+
+        if (hasTeamCharacters)
+        {
+            if (!ValidateTeamCharacterStartPositions(
+                    out MapZoneId teamAZone,
+                    out MapZoneId teamBZone))
+            {
+                return;
+            }
+
+            previewZones.Add(teamAZone);
+            previewZones.Add(teamBZone);
+        }
+        else
+        {
+            SelectInitialDebugPreviewZones();
+        }
+
+        previewRemaining = Mathf.Max(1f, previewDuration);
+        testRunning = true;
+        testComplete = false;
+
+        if (useOfflineDebugCharacter &&
+            debugPlayerHealth == null)
+        {
+            statusMessage =
+                "구역 표시 테스트는 가능합니다. 피해 테스트를 하려면 " +
+                "PlayerRoot에 CharacterHealth를 추가하세요.";
+        }
+        else
+        {
+            statusMessage = "테스트 진행 중";
+        }
+
+        ZoneStatesChanged?.Invoke();
+
+        Debug.Log(
+            $"[{name}] 금지 구역 오프라인 테스트 시작. " +
+            $"첫 예고: {JoinZoneNames(previewZones)}",
+            this);
+#endif
+    }
+
+    private bool ValidateTeamCharacterStartPositions(
+        out MapZoneId teamAZone,
+        out MapZoneId teamBZone)
+    {
+        teamAZone = default;
+        teamBZone = default;
+
         if (!mapData.TryGetZoneAtWorldPosition(
                 teamACharacter.transform.position,
-                out MapZoneId teamAZone))
+                out teamAZone))
         {
             statusMessage =
                 "Team A 캐릭터의 위치가 생성된 맵 구역 데이터에 없습니다.";
 
             Debug.LogWarning($"[{name}] {statusMessage}", this);
-            return;
+            return false;
         }
 
         if (!mapData.TryGetZoneAtWorldPosition(
                 teamBCharacter.transform.position,
-                out MapZoneId teamBZone))
+                out teamBZone))
         {
             statusMessage =
                 "Team B 캐릭터의 위치가 생성된 맵 구역 데이터에 없습니다.";
 
             Debug.LogWarning($"[{name}] {statusMessage}", this);
-            return;
+            return false;
         }
 
         if (!MapZoneDefinition.IsSpawnZone(teamAZone) ||
             !MapZoneDefinition.IsSpawnZone(teamBZone))
         {
             statusMessage =
-                "테스트 시작 시 두 캐릭터가 모두 스폰 방에 있어야 합니다.";
+                "Team A/B 테스트 캐릭터는 시작 시 서로 스폰 방에 있어야 합니다.";
 
             Debug.LogWarning($"[{name}] {statusMessage}", this);
-            return;
+            return false;
         }
 
         if (teamAZone == teamBZone)
@@ -229,52 +309,43 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
                 "Team A와 Team B 캐릭터를 서로 다른 스폰 방에 배치하세요.";
 
             Debug.LogWarning($"[{name}] {statusMessage}", this);
-            return;
+            return false;
         }
 
-        ClearOverlay();
+        return true;
+    }
 
-        activeZones.Clear();
+    private void SelectInitialDebugPreviewZones()
+    {
         previewZones.Clear();
-        damageTimers.Clear();
 
-        previewZones.Add(teamAZone);
-        previewZones.Add(teamBZone);
-
-        previewRemaining = Mathf.Max(1f, previewDuration);
-        testRunning = true;
-        testComplete = false;
-        statusMessage = "테스트 진행 중";
-
-        if (teamACharacter.Health == null ||
-            teamBCharacter.Health == null)
+        if (debugPlayerRoot != null &&
+            mapData.TryGetZoneAtWorldPosition(
+                debugPlayerRoot.position,
+                out MapZoneId playerZone) &&
+            MapZoneDefinition.IsBanEligible(playerZone))
         {
-            statusMessage =
-                "경고: CharacterHealth 참조가 없는 캐릭터는 피해를 받지 않습니다.";
-
-            Debug.LogWarning($"[{name}] {statusMessage}", this);
+            previewZones.Add(playerZone);
         }
 
-        if (CreateOverlayMaterials())
+        List<MapZoneId> candidates = new List<MapZoneId>();
+
+        foreach (MapZoneId zone in MapZoneDefinition.AllZones)
         {
-            CreateOverlayRoot();
-            RefreshOverlays();
-        }
-        else
-        {
-            statusMessage =
-                "오버레이 셰이더를 찾지 못했습니다. " +
-                "진행 정보와 미니맵 표시는 계속 사용할 수 있습니다.";
+            if (MapZoneDefinition.IsBanEligible(zone) &&
+                !previewZones.Contains(zone))
+            {
+                candidates.Add(zone);
+            }
         }
 
-        ZoneStatesChanged?.Invoke();
-
-        Debug.Log(
-            $"[{name}] 금지 구역 테스트 시작. 첫 예고: " +
-            $"{MapZoneDefinition.GetDisplayName(teamAZone)}, " +
-            $"{MapZoneDefinition.GetDisplayName(teamBZone)}",
-            this);
-#endif
+        while (previewZones.Count < InitialPreviewZoneCount &&
+               candidates.Count > 0)
+        {
+            int index = random.Next(candidates.Count);
+            previewZones.Add(candidates[index]);
+            candidates.RemoveAt(index);
+        }
     }
 
     private void ActivatePreviewZones()
@@ -286,7 +357,6 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
         }
 
         previewZones.Clear();
-        RefreshOverlays();
         ZoneStatesChanged?.Invoke();
 
         if (activeZones.Count >= GetBanEligibleZoneCount())
@@ -294,7 +364,7 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
             testRunning = false;
             testComplete = true;
             statusMessage =
-                "중앙 전투 구역을 제외한 금지 대상 8개 구역이 모두 활성화됐습니다.";
+                "중앙 전투 구역을 제외한 금지 대상 구역이 모두 활성화됐습니다.";
 
             Debug.Log($"[{name}] 금지 구역 테스트 완료.", this);
             return;
@@ -325,7 +395,7 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
             }
         }
 
-        int count = Mathf.Min(2, remaining.Count);
+        int count = Mathf.Min(InitialPreviewZoneCount, remaining.Count);
 
         for (int i = 0; i < count; i++)
         {
@@ -334,44 +404,43 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
             remaining.RemoveAt(index);
         }
 
-        RefreshOverlays();
         ZoneStatesChanged?.Invoke();
     }
 
     private void ApplyDamage(
-        TeamCharacterNetworkController character,
+        Transform targetRoot,
+        CharacterHealth health,
         float deltaTime)
     {
-        if (character == null ||
-            !character.gameObject.activeInHierarchy)
+        if (targetRoot == null ||
+            !targetRoot.gameObject.activeInHierarchy ||
+            health == null)
         {
-            if (character != null)
-                damageTimers.Remove(character);
+            if (health != null)
+                damageTimers.Remove(health);
 
             return;
         }
 
-        CharacterHealth health = character.Health;
-
-        if (health == null || health.IsDead)
+        if (health.IsDead)
         {
-            damageTimers.Remove(character);
+            damageTimers.Remove(health);
             return;
         }
 
         if (mapData == null ||
             !mapData.TryGetZoneAtWorldPosition(
-                character.transform.position,
+                targetRoot.position,
                 out MapZoneId zone) ||
             !MapZoneDefinition.IsBanEligible(zone) ||
             !activeZones.Contains(zone))
         {
-            damageTimers[character] = 0f;
+            damageTimers[health] = 0f;
             return;
         }
 
         if (!damageTimers.TryGetValue(
-                character,
+                health,
                 out float damageTimer))
         {
             damageTimer = 0f;
@@ -385,7 +454,7 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
             damageTimer -= 1f;
         }
 
-        damageTimers[character] =
+        damageTimers[health] =
             health.IsDead ? 0f : damageTimer;
     }
 
@@ -435,6 +504,40 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
         }
     }
 
+    private void ResolveDebugCharacter()
+    {
+        if (debugPlayerRoot == null)
+        {
+            RoleCameraController[] controllers =
+                FindObjectsOfType<RoleCameraController>(true);
+
+            foreach (RoleCameraController controller in controllers)
+            {
+                if (controller == null ||
+                    !controller.isActiveAndEnabled ||
+                    controller.gameObject.scene != gameObject.scene)
+                {
+                    continue;
+                }
+
+                debugPlayerRoot = controller.transform;
+                break;
+            }
+        }
+
+        if (debugPlayerHealth == null && debugPlayerRoot != null)
+        {
+            debugPlayerHealth =
+                debugPlayerRoot.GetComponent<CharacterHealth>();
+
+            if (debugPlayerHealth == null)
+            {
+                debugPlayerHealth =
+                    debugPlayerRoot.GetComponentInChildren<CharacterHealth>(true);
+            }
+        }
+    }
+
     private int GetBanEligibleZoneCount()
     {
         int count = 0;
@@ -448,140 +551,32 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
         return count;
     }
 
-    private bool CreateOverlayMaterials()
-    {
-        Shader shader = Shader.Find("Sprites/Default");
-
-        if (shader == null)
-        {
-            Debug.LogError(
-                $"[{name}] Sprites/Default 셰이더를 찾지 못했습니다.",
-                this);
-
-            return false;
-        }
-
-        activeMaterial = new Material(shader)
-        {
-            name = "Forbidden Zone Active (Test)",
-            color = new Color(1f, 0.08f, 0.08f, 0.34f)
-        };
-
-        previewMaterial = new Material(shader)
-        {
-            name = "Forbidden Zone Preview (Test)",
-            color = new Color(1f, 0.72f, 0.08f, 0.32f)
-        };
-
-        return true;
-    }
-
-    private void CreateOverlayRoot()
-    {
-        GameObject root =
-            new GameObject("Runtime Zone Test Overlay");
-
-        overlayRoot = root.transform;
-        overlayRoot.SetParent(mapData.transform, false);
-        overlayRoot.localPosition = Vector3.up * overlayHeight;
-        overlayRoot.localRotation = Quaternion.identity;
-        overlayRoot.localScale = Vector3.one;
-    }
-
-    private void RefreshOverlays()
-    {
-        if (overlayRoot == null ||
-            activeMaterial == null ||
-            previewMaterial == null ||
-            mapData == null)
-        {
-            return;
-        }
-
-        foreach (MapZoneId zone in activeZones)
-            SetZoneOverlay(zone, activeMaterial);
-
-        foreach (MapZoneId zone in previewZones)
-            SetZoneOverlay(zone, previewMaterial);
-    }
-
-    private void SetZoneOverlay(MapZoneId zone, Material material)
-    {
-        if (!MapZoneDefinition.IsBanEligible(zone) ||
-            mapData == null)
-        {
-            return;
-        }
-
-        foreach (MapZoneTile entry in mapData.ZoneTiles)
-        {
-            if (entry.Zone != zone)
-                continue;
-
-            if (!tileOverlays.TryGetValue(
-                    entry.Tile,
-                    out MeshRenderer renderer) ||
-                renderer == null)
-            {
-                renderer = CreateTileOverlay(entry.Tile);
-                tileOverlays[entry.Tile] = renderer;
-            }
-
-            renderer.sharedMaterial = material;
-        }
-    }
-
-    private MeshRenderer CreateTileOverlay(Vector2Int tile)
-    {
-        GameObject tileObject =
-            GameObject.CreatePrimitive(PrimitiveType.Quad);
-
-        tileObject.name =
-            $"Zone Test Tile ({tile.x}, {tile.y})";
-
-        tileObject.transform.SetParent(overlayRoot, false);
-        tileObject.transform.localPosition =
-            mapData.GetTileLocalCenter(tile) +
-            Vector3.up * overlayHeight;
-
-        tileObject.transform.localRotation =
-            Quaternion.Euler(-90f, 0f, 0f);
-
-        tileObject.transform.localScale =
-            new Vector3(mapData.TileSize, mapData.TileSize, 1f);
-
-        Collider tileCollider =
-            tileObject.GetComponent<Collider>();
-
-        if (tileCollider != null)
-            Destroy(tileCollider);
-
-        MeshRenderer renderer =
-            tileObject.GetComponent<MeshRenderer>();
-
-        renderer.shadowCastingMode = ShadowCastingMode.Off;
-        renderer.receiveShadows = false;
-        renderer.sortingOrder = 10;
-
-        return renderer;
-    }
-
     private void ResetTest()
     {
 #if UNITY_EDITOR
         testRunning = false;
         testComplete = false;
+        useOfflineDebugCharacter = false;
         previewRemaining = 0f;
 
         activeZones.Clear();
         previewZones.Clear();
         damageTimers.Clear();
 
-        ClearOverlay();
-
         ResolveTestCharacters();
+        ResolveDebugCharacter();
+
         ResetCharacterHealth(teamACharacter);
         ResetCharacterHealth(teamBCharacter);
+
+        if (debugPlayerRoot != null &&
+            !debugPlayerRoot.gameObject.activeSelf)
+        {
+            debugPlayerRoot.gameObject.SetActive(true);
+        }
+
+        if (debugPlayerHealth != null)
+            debugPlayerHealth.ResetHealth();
 
         statusMessage = "";
         ZoneStatesChanged?.Invoke();
@@ -605,35 +600,6 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
             character.Health.ResetHealth();
     }
 
-    private void ClearOverlay()
-    {
-        if (overlayRoot != null)
-            DestroyRuntimeObject(overlayRoot.gameObject);
-
-        overlayRoot = null;
-        tileOverlays.Clear();
-
-        if (activeMaterial != null)
-            DestroyRuntimeObject(activeMaterial);
-
-        if (previewMaterial != null)
-            DestroyRuntimeObject(previewMaterial);
-
-        activeMaterial = null;
-        previewMaterial = null;
-    }
-
-    private static void DestroyRuntimeObject(UnityEngine.Object target)
-    {
-        if (target == null)
-            return;
-
-        if (Application.isPlaying)
-            UnityEngine.Object.Destroy(target);
-        else
-            UnityEngine.Object.DestroyImmediate(target);
-    }
-
     private static string JoinZoneNames(List<MapZoneId> zones)
     {
         if (zones.Count == 0)
@@ -650,6 +616,5 @@ public sealed class MapZoneProgressionTest : MonoBehaviour
     private void OnDestroy()
     {
         ZoneStatesChanged = null;
-        ClearOverlay();
     }
 }

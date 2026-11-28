@@ -13,7 +13,6 @@ namespace ChaosFPS.Networking
         private Camera previousMainCamera;
         private AudioListener previousMainAudioListener;
         private RoleCameraController integrationView;
-        private GameObject partDirectionHud;
 
         private bool previousMainCameraWasEnabled;
         private bool previousMainAudioListenerWasEnabled;
@@ -114,8 +113,6 @@ namespace ChaosFPS.Networking
         {
             if (headCamera == null)
             {
-                SetDirectionHudActive(false);
-
                 if (active)
                 {
                     Debug.LogError(
@@ -126,8 +123,6 @@ namespace ChaosFPS.Networking
 
                 return;
             }
-
-            SetDirectionHudActive(active);
 
             AudioListener headListener =
                 headCamera.GetComponent<AudioListener>();
@@ -178,9 +173,7 @@ namespace ChaosFPS.Networking
                         currentMainCamera.enabled = false;
 
                         if (previousMainAudioListener != null)
-                        {
                             previousMainAudioListener.enabled = false;
-                        }
                     }
                 }
 
@@ -213,28 +206,6 @@ namespace ChaosFPS.Networking
             previousMainAudioListener = null;
         }
 
-        private void SetDirectionHudActive(bool active)
-        {
-            if (!active)
-            {
-                if (partDirectionHud != null)
-                    partDirectionHud.SetActive(false);
-
-                return;
-            }
-
-            if (partDirectionHud == null && partRotation != null)
-                partDirectionHud = PartDirectionHud.Create(partRotation);
-
-            if (partDirectionHud != null)
-                partDirectionHud.SetActive(true);
-        }
-
-        private void OnDestroy()
-        {
-            if (partDirectionHud != null)
-                Destroy(partDirectionHud);
-        }
 
         public static TeamCharacterNetworkController FindClientTeam(
             ChaosTeam requestedTeam)

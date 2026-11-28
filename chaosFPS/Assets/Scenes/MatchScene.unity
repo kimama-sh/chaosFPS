@@ -52907,6 +52907,7 @@ MonoBehaviour:
   minimap: {fileID: 0}
   mapData: {fileID: 0}
   progression: {fileID: 0}
+  localPlayerIcon: {fileID: 4300001540}
 --- !u!1 &4300001786
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Mirror;
 using nickmaltbie.MinimapTools.Icon;
 using nickmaltbie.MinimapTools.Minimap.Simple;
@@ -17,6 +18,7 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
     private MapZoneMinimapGraphic graphic;
     private MapZoneProgressionTest boundProgression;
     private bool warnedMissingIcon;
+    private RoleCameraController viewController;
 
     private void Awake()
     {
@@ -24,6 +26,7 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         EnsureGraphic();
         BindProgression();
         ConfigureGraphic();
+        UpdateGraphicVisibility();
     }
 
     private void Start()
@@ -32,6 +35,7 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         EnsureGraphic();
         BindProgression();
         ConfigureGraphic();
+        UpdateGraphicVisibility();
     }
 
     private void LateUpdate()
@@ -44,6 +48,7 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
 
         if (graphic != null)
             ConfigureGraphic();
+        UpdateGraphicVisibility();
 
         RemoveLocalPlayerIcon();
     }
@@ -75,10 +80,64 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         if (progression == null)
             progression = FindObjectOfType<MapZoneProgressionTest>(true);
 
-        if (localPlayerIcon == null && NetworkClient.localPlayer != null)
+        if (localPlayerIcon == null)
+            localPlayerIcon = FindLocalPlayerIcon();
+
+        ResolveViewController();
+    }
+
+    private AbstractSpriteIcon FindLocalPlayerIcon()
+    {
+        // 네트워크 플레이에서는 로컬 플레이어의 아이콘을 우선 찾는다.
+        if (NetworkClient.localPlayer != null)
         {
-            localPlayerIcon =
-                NetworkClient.localPlayer.GetComponentInChildren<AbstractSpriteIcon>(true);
+            AbstractSpriteIcon networkIcon =
+                NetworkClient.localPlayer
+                    .GetComponentInChildren<AbstractSpriteIcon>(true);
+
+            if (networkIcon != null)
+                return networkIcon;
+        }
+
+        // 오프라인 디버그에서는 PlayerRoot의 RoleCameraController를 이용해 찾는다.
+        RoleCameraController[] controllers =
+            FindObjectsOfType<RoleCameraController>(true);
+
+        foreach (RoleCameraController controller in controllers)
+        {
+            if (controller == null || !controller.isActiveAndEnabled)
+                continue;
+
+            AbstractSpriteIcon debugIcon =
+                controller.GetComponentInChildren<AbstractSpriteIcon>(true);
+
+            if (debugIcon != null)
+                return debugIcon;
+        }
+
+        return null;
+    }
+
+    private void ResolveViewController()
+    {
+        if (viewController != null &&
+            viewController.isActiveAndEnabled &&
+            viewController.gameObject.scene == gameObject.scene)
+            return;
+
+        viewController = null;
+        RoleCameraController[] controllers =
+            FindObjectsOfType<RoleCameraController>(true);
+
+        foreach (RoleCameraController controller in controllers)
+        {
+            if (controller == null ||
+                !controller.isActiveAndEnabled ||
+                controller.gameObject.scene != gameObject.scene)
+                continue;
+
+            viewController = controller;
+            break;
         }
     }
 
@@ -120,22 +179,35 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         graphic.Configure(minimap, mapData, progression);
     }
 
+    private void UpdateGraphicVisibility()
+    {
+        if (graphic == null)
+            return;
+
+        ResolveViewController();
+
+        // RoleCameraController는 현재 Legs HUD를 Debug 시점에서만 켠다.
+        // 구역 그래픽도 같은 조건을 적용해 Head/Body 화면에서는 그리지 않는다.
+        bool shouldShow =
+            viewController != null &&
+            viewController.CurrentView == RoleCameraController.ViewRole.Debug;
+
+        if (graphic.enabled != shouldShow)
+            graphic.enabled = shouldShow;
+    }
+
     private void RemoveLocalPlayerIcon()
     {
         if (minimap == null)
             return;
 
-        // Network player가 늦게 생성되는 경우에도 로컬 아이콘을 찾아 제거함.
-        if (localPlayerIcon == null && NetworkClient.localPlayer != null)
-        {
-            localPlayerIcon =
-                NetworkClient.localPlayer.GetComponentInChildren<AbstractSpriteIcon>(true);
-        }
+        if (localPlayerIcon == null)
+            localPlayerIcon = FindLocalPlayerIcon();
 
         if (localPlayerIcon != null)
         {
-            // 아이콘 컴포넌트나 플레이어 오브젝트는 비활성화하지 않고,
-            // 이 미니맵에서만 해당 아이콘을 제거함.
+            // 아이콘 컴포넌트나 플레이어 오브젝트는 유지하고,
+            // 이 Legs 미니맵에서만 로컬 플레이어 아이콘을 제거한다.
             minimap.RemoveIcon(localPlayerIcon);
             return;
         }
@@ -144,7 +216,8 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         {
             Debug.LogWarning(
                 "[MapZoneMinimapOverlay] 로컬 플레이어의 AbstractSpriteIcon을 찾지 못했습니다. " +
-                "Local Player Icon 참조를 확인하세요.",
+                "NetworkClient.localPlayer 또는 활성 RoleCameraController 아래에 " +
+                "아이콘 컴포넌트가 있는지 확인하세요.",
                 this);
 
             warnedMissingIcon = true;
