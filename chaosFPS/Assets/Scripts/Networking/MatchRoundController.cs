@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+using ChaosFPS.Body;
+using Mirror;
+using UnityEngine;
+
+namespace ChaosFPS.Networking
+{
+    public enum MatchRoundFlowState : byte
+    {
+        WaitingForMatch,
+        RoundActive,
+        Intermission,
+        MatchResult
+    }
+
+    [DisallowMultipleComponent]
+    public sealed class MatchRoundController : NetworkBehaviour
+    {
+        private const int WinsToWinMatch = 2;
+        private const float IntermissionSeconds = 10f;
+        private const float MatchResultSeconds = 10f;
+
+        public static MatchRoundController Instance { get; private set; }
+
+        public static bool LocalRoundActive =>
+            !NetworkClient.active ||
+            Instance == null ||
+            Instance.flowState == MatchRoundFlowState.RoundActive;
+
+        public static bool ServerRoundActive =>
+            !NetworkServer.active ||
+            Instance == null ||
+            Instance.flowState == MatchRoundFlowState.RoundActive;
+
+        [SyncVar] private MatchRoundFlowState flowState = MatchRoundFlowState.WaitingForMatch;
+        [SyncVar] private int roundNumber;
+        [SyncVar] private int teamAWins;
+        [SyncVar] private int teamBWins;
+        [SyncVar] private ChaosTeam lastRoundWinner = ChaosTeam.Unassigned;
+        [SyncVar] private ChaosTeam matchWinner = ChaosTeam.Unassigned;
+
+        private float transitionAt;
+        private TeamCharacterNetworkController teamACharacter;
+        private TeamCharacterNetworkController teamBCharacter;
+        private Vector3 teamASpawnPosition;
+        private Quaternion teamASpawnRotation;
+        private Vector3 teamBSpawnPosition;
+        private Quaternion teamBSpawnRotation;
+        private bool teamASpawnCached;
+        private bool teamBSpawnCached;
+
+        private readonly Dictionary<CharacterHealth, Action> deathHandlers =
+            new Dictionary<CharacterHealth, Action>();
+
+        public MatchRoundFlowState State => flowState;
+        public int RoundNumber => roundNumber;
+        public int TeamAWins => teamAWins;
+        public int TeamBWins => teamBWins;
+        public ChaosTeam LastRoundWinner => lastRoundWinner;
+        public ChaosTeam MatchWinner => matchWinner;
+
+        private void Awake() => Instance = this;
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
+        }
+
+        public override void OnStartServer()
+        {
+            flowState = MatchRoundFlowState.WaitingForMatch;
+            roundNumber = 0;
+            teamAWins = 0;
+            teamBWins = 0;
+            lastRoundWinner = ChaosTeam.Unassigned;
+            matchWinner = ChaosTeam.Unassigned;
+            transitionAt = 0f;
+            ResolveTeamCharacters();
+        }
+
+        public override void OnStopServer() => UnbindDeathHandlers();
+
+        private void Update()
+        {
+            if (!isServer)
+                return;
+
+            ResolveTeamCharacters();
+
+            switch (flowState)
+            {
+                case MatchRoundFlowState.WaitingForMatch:
+                    if (AreAllPlayersReadyToStart())
+                        TryBeginRound();
+                    break;
+                case MatchRoundFlowState.Intermission:
+                    if (Time.unscaledTime >= transitionAt)
+                        TryBeginRound();
+                    break;
+                case MatchRoundFlowState.MatchResult:
+                    if (Time.unscaledTime >= transitionAt)
+                        ReturnToLobby();
+                    break;
+            }
+        }
+
+        private bool AreAllPlayersReadyToStart()
+        {
+            int playerCount = 0;
+            bool hasTeamA = false;
+            bool hasTeamB = false;
+
+            foreach (NetworkIdentity identity in NetworkServer.spawned.Values)
+            {
+                if (identity == null)
+                    continue;
+
+                NetworkPlayerRoleState player =
+                    identity.GetComponent<NetworkPlayerRoleState>();
+                if (player == null)
+                    continue;
+
+                playerCount++;
+                if (!player.IsMatchStarted)
+                    return false;
+
+                if (player.Team == ChaosTeam.TeamA)
+                    hasTeamA = true;
+                else if (player.Team == ChaosTeam.TeamB)
+                    hasTeamB = true;
+                else
+                    return false;
+            }
+
+            return playerCount >= 2 && hasTeamA && hasTeamB;
+        }
+
+        private void ResolveTeamCharacters()
+        {
+            TeamCharacterNetworkController[] characters =
+                FindObjectsOfType<TeamCharacterNetworkController>(true);
+
+            foreach (TeamCharacterNetworkController character in characters)
+            {
+                if (character == null)
+                    continue;
+
+                if (character.Team == ChaosTeam.TeamA)
+                {
+                    teamACharacter = character;
+                    if (!teamASpawnCached)
+                    {
+                        teamASpawnPosition = character.transform.position;
+                        teamASpawnRotation = character.transform.rotation;
+                        teamASpawnCached = true;
+                    }
+                    BindDeathHandler(character, ChaosTeam.TeamA);
+                }
+                else if (character.Team == ChaosTeam.TeamB)
+                {
+                    teamBCharacter = character;
+                    if (!teamBSpawnCached)
+                    {
+                        teamBSpawnPosition = character.transform.position;
+                        teamBSpawnRotation = character.transform.rotation;
+                        teamBSpawnCached = true;
+                    }
+                    BindDeathHandler(character, ChaosTeam.TeamB);
+                }
+            }
+        }
+
+        private void BindDeathHandler(TeamCharacterNetworkController character, ChaosTeam team)
+        {
+            CharacterHealth health = character.Health;
+            if (health == null || deathHandlers.ContainsKey(health))
+                return;
+
+            Action handler = () => OnTeamCharacterDied(team);
+            health.Died += handler;
+            deathHandlers.Add(health, handler);
+        }
+
+        private void UnbindDeathHandlers()
+        {
+            foreach (KeyValuePair<CharacterHealth, Action> entry in deathHandlers)
+            {
+                if (entry.Key != null)
+                    entry.Key.Died -= entry.Value;
+            }
+            deathHandlers.Clear();
+        }
+
+        private void OnTeamCharacterDied(ChaosTeam defeatedTeam)
+        {
+            if (!NetworkServer.active || flowState != MatchRoundFlowState.RoundActive)
+                return;
+
+            if (defeatedTeam == ChaosTeam.TeamA)
+            {
+                lastRoundWinner = ChaosTeam.TeamB;
+                teamBWins++;
+            }
+            else if (defeatedTeam == ChaosTeam.TeamB)
+            {
+                lastRoundWinner = ChaosTeam.TeamA;
+                teamAWins++;
+            }
+            else
+            {
+                return;
+            }
+
+            ClearRoundInputs();
+
+            if (teamAWins >= WinsToWinMatch || teamBWins >= WinsToWinMatch)
+            {
+                matchWinner = lastRoundWinner;
+                flowState = MatchRoundFlowState.MatchResult;
+                transitionAt = Time.unscaledTime + MatchResultSeconds;
+                Debug.Log($"[Match] {matchWinner} won the match ({teamAWins}-{teamBWins}).", this);
+            }
+            else
+            {
+                flowState = MatchRoundFlowState.Intermission;
+                transitionAt = Time.unscaledTime + IntermissionSeconds;
+                Debug.Log($"[Round {roundNumber}] {lastRoundWinner} won. Next round starts in 10 seconds.", this);
+            }
+        }
+
+        private bool TryBeginRound()
+        {
+            ResolveTeamCharacters();
+            if (teamACharacter == null || teamBCharacter == null ||
+                teamACharacter.Health == null || teamBCharacter.Health == null ||
+                !teamASpawnCached || !teamBSpawnCached)
+                return false;
+
+            ResetCharacterForRound(teamACharacter, teamASpawnPosition, teamASpawnRotation);
+            ResetCharacterForRound(teamBCharacter, teamBSpawnPosition, teamBSpawnRotation);
+            ClearRoundInputs();
+
+            roundNumber++;
+            lastRoundWinner = ChaosTeam.Unassigned;
+            matchWinner = ChaosTeam.Unassigned;
+            flowState = MatchRoundFlowState.RoundActive;
+            Debug.Log($"[Match] Round {roundNumber} started.", this);
+            return true;
+        }
+
+        private static void ResetCharacterForRound(
+            TeamCharacterNetworkController character,
+            Vector3 spawnPosition,
+            Quaternion spawnRotation)
+        {
+            if (character == null)
+                return;
+
+            CharacterController characterController =
+                character.GetComponent<CharacterController>();
+            bool wasControllerEnabled = characterController != null && characterController.enabled;
+            if (characterController != null)
+                characterController.enabled = false;
+
+            if (character.LegMovement != null)
+            {
+                character.LegMovement.SetNetworkInputDriven(false);
+                character.LegMovement.enabled = false;
+            }
+
+            character.transform.SetPositionAndRotation(spawnPosition, spawnRotation);
+            character.ServerResetRoundState();
+
+            if (characterController != null)
+                characterController.enabled = wasControllerEnabled;
+        }
+
+        private void ClearRoundInputs()
+        {
+            foreach (NetworkIdentity identity in NetworkServer.spawned.Values)
+            {
+                if (identity == null)
+                    continue;
+                NetworkPlayerRoleState player =
+                    identity.GetComponent<NetworkPlayerRoleState>();
+                if (player != null)
+                    player.ServerClearRoundInputs();
+            }
+        }
+
+        private void ReturnToLobby()
+        {
+            ResetCharacterForRound(teamACharacter, teamASpawnPosition, teamASpawnRotation);
+            ResetCharacterForRound(teamBCharacter, teamBSpawnPosition, teamBSpawnRotation);
+            DisableLegMovement(teamACharacter);
+            DisableLegMovement(teamBCharacter);
+
+            foreach (NetworkIdentity identity in NetworkServer.spawned.Values)
+            {
+                if (identity == null)
+                    continue;
+                NetworkPlayerRoleState player =
+                    identity.GetComponent<NetworkPlayerRoleState>();
+                if (player != null)
+                    player.ServerResetForLobby();
+            }
+
+            teamAWins = 0;
+            teamBWins = 0;
+            roundNumber = 0;
+            lastRoundWinner = ChaosTeam.Unassigned;
+            matchWinner = ChaosTeam.Unassigned;
+            flowState = MatchRoundFlowState.WaitingForMatch;
+            transitionAt = 0f;
+            Debug.Log("[Match] Returned to the lobby state.", this);
+        }
+
+        private static void DisableLegMovement(TeamCharacterNetworkController character)
+        {
+            if (character == null || character.LegMovement == null)
+                return;
+            character.LegMovement.SetNetworkInputDriven(false);
+            character.LegMovement.enabled = false;
+        }
+    }
+}
