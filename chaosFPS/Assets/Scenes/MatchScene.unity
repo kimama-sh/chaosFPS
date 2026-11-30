@@ -47927,6 +47927,8 @@ MonoBehaviour:
   hitHealthBar: {fileID: 2098000001}
   shotRange: 50
   shotDamage: 10
+  offlineHandTest: 1
+  offlineHandInput: {fileID: 4300001542}
 --- !u!114 &2000000002
 MonoBehaviour:
   m_ObjectHideFlags: 0
