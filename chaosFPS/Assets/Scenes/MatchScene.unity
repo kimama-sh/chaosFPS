@@ -533,7 +533,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &11641881
 Transform:
   m_ObjectHideFlags: 0
@@ -1992,7 +1992,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 3, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 742346622}
@@ -2278,7 +2278,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &70129989
 Transform:
   m_ObjectHideFlags: 0
@@ -3629,7 +3629,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &142159397
 Transform:
   m_ObjectHideFlags: 0
@@ -13162,7 +13162,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &576266269
 Transform:
   m_ObjectHideFlags: 0
@@ -17811,7 +17811,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &728235230
 Transform:
   m_ObjectHideFlags: 0
@@ -19108,7 +19108,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &793195613
 Transform:
   m_ObjectHideFlags: 0
@@ -19539,7 +19539,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &815129739
 Transform:
   m_ObjectHideFlags: 0
@@ -20781,6 +20781,25 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.6, y: 3, z: 4.396}
   m_Center: {x: 0, y: 1.5, z: 0}
+--- !u!114 &871279469
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1557884811}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50b05f43818b9824f9782e1763808d31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  forwardKey: 119
+  turnLeftKey: 113
+  turnRightKey: 101
+  jumpKey: 32
+  sprintKey: 304
+  interactKey: 102
+  toggleMapKey: 109
 --- !u!1001 &871695777
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -21576,25 +21595,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: c3130526265bd9e499b1aa6925da7d7b, type: 3}
   m_PrefabInstance: {fileID: 890609141}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &871279469
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1557884811}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 50b05f43818b9824f9782e1763808d31, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  forwardKey: 119
-  turnLeftKey: 113
-  turnRightKey: 101
-  jumpKey: 32
-  sprintKey: 304
-  interactKey: 102
-  toggleMapKey: 109
 --- !u!1001 &892798261
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -23955,7 +23955,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &979770539
 Transform:
   m_ObjectHideFlags: 0
@@ -25366,6 +25366,26 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: c3130526265bd9e499b1aa6925da7d7b, type: 3}
   m_PrefabInstance: {fileID: 1042469308}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1052880106
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4300001142}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f57f1280df43804a907eb4851498161, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerRoot: {fileID: 1557884813}
+  proximityShader: {fileID: 4800000, guid: f6dff453a063b604a9bf6f09be46383e, type: 3}
+  environmentLayers:
+    serializedVersion: 2
+    m_Bits: 1
+  revealDistance: 1.8
+  centerHeight: 0.9
+  surfaceBrightness: 0.22
 --- !u!1 &1053757292
 GameObject:
   m_ObjectHideFlags: 0
@@ -26209,7 +26229,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1090107302
 Transform:
   m_ObjectHideFlags: 0
@@ -27507,26 +27527,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.6, y: 3, z: 4.396}
   m_Center: {x: 0, y: 1.5, z: 0}
---- !u!114 &1052880106
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4300001142}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1f57f1280df43804a907eb4851498161, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerRoot: {fileID: 1557884813}
-  proximityShader: {fileID: 4800000, guid: f6dff453a063b604a9bf6f09be46383e, type: 3}
-  environmentLayers:
-    serializedVersion: 2
-    m_Bits: 1
-  revealDistance: 1.8
-  centerHeight: 0.9
-  surfaceBrightness: 0.22
 --- !u!114 &1128766772
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27580,6 +27580,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   showOverlay: 1
+  soloMapTest: 0
 --- !u!4 &1131612581
 Transform:
   m_ObjectHideFlags: 0
@@ -28791,7 +28792,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1180121116
 Transform:
   m_ObjectHideFlags: 0
@@ -40262,7 +40263,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1665661174
 Transform:
   m_ObjectHideFlags: 0
@@ -41365,7 +41366,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1708800698
 Transform:
   m_ObjectHideFlags: 0
@@ -43105,6 +43106,19 @@ MonoBehaviour:
   syncDirection: 0
   syncMode: 0
   syncInterval: 0
+  generatedMap: {fileID: 683191480}
+  smallRoomPresets:
+  - {fileID: 6382227205055295094, guid: 7a911c11ecde913468d2977d60d2046d, type: 3}
+  - {fileID: 2387010557857214368, guid: b84407af060b5b04facbe84b36878ee8, type: 3}
+  - {fileID: 2392999855050114266, guid: 78c38615aec614649b40c04850a87da0, type: 3}
+  - {fileID: 2050248172245699912, guid: 7d3dea4026a800e499ba767c8f02ac48, type: 3}
+  - {fileID: 4543424492374175572, guid: 834755431c6819347a71f3c43f5d9490, type: 3}
+  bigRoomPresets:
+  - {fileID: 867163346150807962, guid: 8f28488f9263a3c4c8639409e01b9d5a, type: 3}
+  - {fileID: 5300698958735304014, guid: fd6fb1465b72084449714e697747cd6f, type: 3}
+  - {fileID: 155780231611461599, guid: b878940f1d865954298c01a976a1b583, type: 3}
+  - {fileID: 5018501938602884658, guid: 02f654c75aba9cb44bbb3c48019ccd27, type: 3}
+  - {fileID: 2961402373956211058, guid: 9b69b7b125f81cd4ca11ed37d0b3fc51, type: 3}
 --- !u!114 &1796182876
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -44525,7 +44539,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1854812072
 Transform:
   m_ObjectHideFlags: 0
@@ -44877,7 +44891,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1867774437
 Transform:
   m_ObjectHideFlags: 0
@@ -46895,7 +46909,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1947301615
 Transform:
   m_ObjectHideFlags: 0
@@ -47358,7 +47372,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 3, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1477435907}
@@ -49621,7 +49635,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2076598728
 Transform:
   m_ObjectHideFlags: 0
@@ -50233,7 +50247,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2095706711
 Transform:
   m_ObjectHideFlags: 0

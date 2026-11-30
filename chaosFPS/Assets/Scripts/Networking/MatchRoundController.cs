@@ -15,7 +15,7 @@ namespace ChaosFPS.Networking
     }
 
     [DisallowMultipleComponent]
-    public sealed class MatchRoundController : NetworkBehaviour
+    public sealed partial class MatchRoundController : NetworkBehaviour
     {
         private const int WinsToWinMatch = 2;
         private const float IntermissionSeconds = 10f;
@@ -78,6 +78,7 @@ namespace ChaosFPS.Networking
 
         public override void OnStartServer()
         {
+            RestoreRoomLayout();
             flowState = MatchRoundFlowState.WaitingForMatch;
             roundNumber = 0;
             teamAWins = 0;
@@ -288,8 +289,8 @@ namespace ChaosFPS.Networking
             if (manager == null)
             {
                 Debug.LogError(
-                    "[Match] NetworkManager.singletonÀ» Ã£Áö ¸øÇß½À´Ï´Ù. " +
-                    "°á°ú ¾ÀÀ¸·Î ÀÌµ¿ÇÒ ¼ö ¾ø½À´Ï´Ù.",
+                    "[Match] NetworkManager.singletonï¿½ï¿½ Ã£ï¿½ï¿½ ï¿½ï¿½ï¿½ß½ï¿½ï¿½Ï´ï¿½. " +
+                    "ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ìµï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½.",
                     this
                 );
                 return;
@@ -310,16 +311,25 @@ namespace ChaosFPS.Networking
                 !teamBSpawnCached)
                 return false;
 
+            Pose spawnA = new Pose(teamASpawnPosition, teamASpawnRotation);
+            Pose spawnB = new Pose(teamBSpawnPosition, teamBSpawnRotation);
+
+            if (UsesRoomPresets &&
+                !TryPrepareRooms(out spawnA, out spawnB))
+            {
+                return false;
+            }
+
             ResetCharacterForRound(
                 teamACharacter,
-                teamASpawnPosition,
-                teamASpawnRotation
+                spawnA.position,
+                spawnA.rotation
             );
 
             ResetCharacterForRound(
                 teamBCharacter,
-                teamBSpawnPosition,
-                teamBSpawnRotation
+                spawnB.position,
+                spawnB.rotation
             );
 
             ClearRoundInputs();
