@@ -15,7 +15,7 @@ namespace ChaosFPS.Networking
     }
 
     [DisallowMultipleComponent]
-    public sealed class MatchRoundController : NetworkBehaviour
+    public sealed partial class MatchRoundController : NetworkBehaviour
     {
         private const int WinsToWinMatch = 2;
         private const float IntermissionSeconds = 10f;
@@ -70,6 +70,7 @@ namespace ChaosFPS.Networking
 
         public override void OnStartServer()
         {
+            RestoreRoomLayout();
             flowState = MatchRoundFlowState.WaitingForMatch;
             roundNumber = 0;
             teamAWins = 0;
@@ -238,8 +239,13 @@ namespace ChaosFPS.Networking
                 !teamASpawnCached || !teamBSpawnCached)
                 return false;
 
-            ResetCharacterForRound(teamACharacter, teamASpawnPosition, teamASpawnRotation);
-            ResetCharacterForRound(teamBCharacter, teamBSpawnPosition, teamBSpawnRotation);
+            Pose spawnA = new Pose(teamASpawnPosition, teamASpawnRotation);
+            Pose spawnB = new Pose(teamBSpawnPosition, teamBSpawnRotation);
+            if (UsesRoomPresets && !TryPrepareRooms(out spawnA, out spawnB))
+                return false;
+
+            ResetCharacterForRound(teamACharacter, spawnA.position, spawnA.rotation);
+            ResetCharacterForRound(teamBCharacter, spawnB.position, spawnB.rotation);
             ClearRoundInputs();
 
             roundNumber++;

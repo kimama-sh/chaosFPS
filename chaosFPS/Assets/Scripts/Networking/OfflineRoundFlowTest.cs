@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -21,6 +21,22 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
 
     [Header("Display")]
     [SerializeField] private bool showOverlay = true;
+
+    [SerializeField] private bool soloMapTest;
+
+    private void Start()
+    {
+        if (!soloMapTest || !IsOffline)
+            return;
+
+        GameObject root = GameObject.Find("PlayerRoot");
+        var rounds = ChaosFPS.Networking.MatchRoundController.Instance;
+        if (root == null || !root.TryGetComponent(out LegMovement player) ||
+            rounds == null || !rounds.TryStartSoloMap(player))
+        {
+            Debug.LogError("[Solo Map Test] Could not find a safe spawn or the scene references.", this);
+        }
+    }
 
     private TestState state = TestState.Ready;
 
@@ -79,7 +95,7 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!showOverlay || !IsOffline)
+        if (!showOverlay || !IsOffline || soloMapTest)
             return;
 
         EnsureStyles();
