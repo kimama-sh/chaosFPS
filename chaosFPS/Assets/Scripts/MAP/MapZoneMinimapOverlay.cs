@@ -50,7 +50,7 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
             ConfigureGraphic();
         UpdateGraphicVisibility();
 
-        RemoveLocalPlayerIcon();
+        //RemoveLocalPlayerIcon();
     }
 
     private void OnEnable()
