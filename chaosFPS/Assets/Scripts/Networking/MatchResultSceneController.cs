@@ -1,5 +1,7 @@
+using ChaosFPS.Body;
 using Mirror;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ChaosFPS.Networking
 {
@@ -11,6 +13,7 @@ namespace ChaosFPS.Networking
 
         private float returnAt;
         private bool returnScheduled;
+        private bool showingOfflineResult;
 
         private GUIStyle panelStyle;
         private GUIStyle titleStyle;
@@ -20,20 +23,41 @@ namespace ChaosFPS.Networking
 
         private void Start()
         {
-            if (!NetworkServer.active)
+            if (NetworkServer.active)
+            {
+                ScheduleReturn();
                 return;
+            }
 
-            returnAt = Time.unscaledTime + returnDelaySeconds;
-            returnScheduled = true;
+            if (!NetworkClient.active &&
+                global::OfflineRoundFlowTest.HasOfflineMatchResult)
+            {
+                showingOfflineResult = true;
+                ScheduleReturn();
+            }
         }
 
         private void Update()
         {
-            if (!NetworkServer.active ||
-                !returnScheduled ||
+            if (!returnScheduled ||
                 Time.unscaledTime < returnAt)
                 return;
 
+            if (NetworkServer.active)
+            {
+                ReturnOnlinePlayersToLobby();
+                return;
+            }
+
+            if (!NetworkClient.active && showingOfflineResult)
+            {
+                returnScheduled = false;
+                SceneManager.LoadScene(MatchSceneNames.Lobby);
+            }
+        }
+
+        private void ReturnOnlinePlayersToLobby()
+        {
             NetworkManager manager = NetworkManager.singleton;
 
             if (manager == null)
@@ -62,9 +86,21 @@ namespace ChaosFPS.Networking
             manager.ServerChangeScene(MatchSceneNames.Lobby);
         }
 
+        private void ScheduleReturn()
+        {
+            returnAt = Time.unscaledTime + returnDelaySeconds;
+            returnScheduled = true;
+        }
+
         private void OnGUI()
         {
-            if (!NetworkClient.active)
+            bool showOnlineResult = NetworkClient.active;
+            bool showOfflineResult =
+                !NetworkServer.active &&
+                !NetworkClient.active &&
+                global::OfflineRoundFlowTest.HasOfflineMatchResult;
+
+            if (!showOnlineResult && !showOfflineResult)
                 return;
 
             EnsureStyles();
@@ -85,24 +121,41 @@ namespace ChaosFPS.Networking
 
             GUI.Box(rect, GUIContent.none, panelStyle);
 
-            NetworkPlayerRoleState local = GetLocalPlayerState();
-
             string title = "MATCH RESULT";
             string score = "결과를 불러오는 중...";
             string note = "잠시 후 팀 선택 화면으로 돌아갑니다.";
 
-            if (local != null && local.HasMatchResult)
+            if (showOfflineResult)
             {
-                bool won = local.Team == local.MatchWinner;
+                int winner = global::OfflineRoundFlowTest.OfflineMatchWinner;
 
-                title = won ? "VICTORY" : "DEFEAT";
-                score =
-                    $"TEAM A   {local.ResultTeamAWins}  -  " +
-                    $"{local.ResultTeamBWins}   TEAM B";
+                title = $"TEAM {TeamName(winner)} WINS";
+                int teamAWins = global::OfflineRoundFlowTest.OfflineTeamAWins;
+                int teamBWins = global::OfflineRoundFlowTest.OfflineTeamBWins;
 
-                note = local.MatchWinner == ChaosTeam.TeamA
-                    ? "TEAM A가 매치에서 승리했습니다."
-                    : "TEAM B가 매치에서 승리했습니다.";
+                title = $"TEAM {TeamName(winner)} WINS";
+                score = $"TEAM A   {teamAWins}  -  {teamBWins}   TEAM B";
+                note = "오프라인 테스트 결과입니다. 잠시 후 로비로 돌아갑니다.";
+
+                note = "오프라인 테스트 결과입니다. 잠시 후 로비로 돌아갑니다.";
+            }
+            else
+            {
+                NetworkPlayerRoleState local = GetLocalPlayerState();
+
+                if (local != null && local.HasMatchResult)
+                {
+                    bool won = local.Team == local.MatchWinner;
+
+                    title = won ? "VICTORY" : "DEFEAT";
+                    score =
+                        $"TEAM A   {local.ResultTeamAWins}  -  " +
+                        $"{local.ResultTeamBWins}   TEAM B";
+
+                    note = local.MatchWinner == ChaosTeam.TeamA
+                        ? "TEAM A가 매치에서 승리했습니다."
+                        : "TEAM B가 매치에서 승리했습니다.";
+                }
             }
 
             GUI.Label(
@@ -133,6 +186,17 @@ namespace ChaosFPS.Networking
             return localPlayer != null
                 ? localPlayer.GetComponent<NetworkPlayerRoleState>()
                 : null;
+        }
+
+        private static string TeamName(int team)
+        {
+            if (team == 1)
+                return "A";
+
+            if (team == 2)
+                return "B";
+
+            return "-";
         }
 
         private void EnsureStyles()
@@ -177,6 +241,17 @@ namespace ChaosFPS.Networking
             texture.Apply();
             texture.hideFlags = HideFlags.HideAndDontSave;
             return texture;
+        }
+
+        private static string TeamName(ChaosTeam team)
+        {
+            if (team == ChaosTeam.TeamA)
+                return "A";
+
+            if (team == ChaosTeam.TeamB)
+                return "B";
+
+            return "-";
         }
 
         private void OnDestroy()
