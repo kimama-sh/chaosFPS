@@ -117,15 +117,34 @@ namespace ChaosFPS.Networking
                 : "Join a session to choose";
             roleState.color = hasTeam ? Mint : Muted;
 
+            bool matchStarted = role != null && role.IsMatchStarted;
+
+
             for (int i = 0; i < Roles.Length; i++)
             {
                 bool selected = hasTeam && role.Role == Roles[i];
                 bool taken = hasTeam && role.IsRoleTakenByTeammate(Roles[i]);
-                roleCards[i].Set(hasTeam && (!taken || selected), selected,
-                    selected ? "SELECTED" : taken ? "OCCUPIED" : hasTeam ? "AVAILABLE" : "LOCKED");
+
+                roleCards[i].Set(
+                    hasTeam && !matchStarted && (!taken || selected),
+                    selected,
+                    matchStarted
+                        ? "LOCKED"
+                        : selected
+                            ? "SELECTED"
+                            : taken
+                                ? "OCCUPIED"
+                                : hasTeam
+                                    ? "AVAILABLE"
+                                    : "LOCKED"
+                );
             }
 
-            releaseRole.interactable = hasTeam && role.Role != PlayerRole.Unassigned;
+            releaseRole.interactable =
+                hasTeam &&
+                !matchStarted &&
+                role.Role != PlayerRole.Unassigned;
+
         }
 
         private void StartConnection(bool asHost)

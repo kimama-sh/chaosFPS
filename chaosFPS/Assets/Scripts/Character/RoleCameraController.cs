@@ -31,10 +31,10 @@ public class RoleCameraController : MonoBehaviour
     [SerializeField] private GameObject legsHud;
     [SerializeField] private GameObject legsSilhouetteCamera;
 
-    private GameObject partDirectionHud;
     private bool teamHeadViewActive;
     private Camera previousHeadCamera;
     private ViewRole previousView;
+
     private bool teamBodyViewActive;
     private BodyAim teamBodyAim;
     private Camera previousBodyCamera;
@@ -46,25 +46,20 @@ public class RoleCameraController : MonoBehaviour
     {
         if (legInput == null)
             legInput = GetComponent<LegInputSource>();
+
+        // 디버그 캐릭터와 네트워크 캐릭터 모두 같은 HUD 관리자를 사용한다.
+        if (GetComponent<PartDirectionHudController>() == null)
+            gameObject.AddComponent<PartDirectionHudController>();
     }
 
     private void Start()
     {
         SetView(startView);
-
-        if (headCamera != null && TryGetComponent(out PartRotationController rotation))
-            partDirectionHud = PartDirectionHud.Create(this, rotation);
-    }
-
-    private void OnDestroy()
-    {
-        if (partDirectionHud != null)
-            Destroy(partDirectionHud);
     }
 
     private void Update()
     {
-        // 팀 머리 카메라를 보는 동안에는 테스트용 숫자키 전환을 잠근다.
+        // 입력 중인 UI가 있으면 카메라 전환 입력을 처리하지 않는다.
         if (NetworkLobbyPanel.IsTyping)
             return;
 
@@ -77,7 +72,9 @@ public class RoleCameraController : MonoBehaviour
                 bodyCamera.pixelRect.Contains((Vector2)mouse) &&
                 !NetworkLobbyPanel.BlocksAim(mouse))
             {
-                teamBodyAim.SetAim(bodyCamera.ScreenToViewportPoint(mouse));
+                teamBodyAim.SetAim(
+                    bodyCamera.ScreenToViewportPoint(mouse)
+                );
             }
 
             return;
@@ -94,6 +91,28 @@ public class RoleCameraController : MonoBehaviour
             SetView(ViewRole.Debug);
         else if (Input.GetKeyDown(KeyCode.Alpha4))
             SetView(ViewRole.Spectator);
+    }
+
+    public PartRotationController GetHeadHudRotationTarget()
+    {
+        // 네트워크 Head 시점이면 팀 캐릭터의 Head Camera가 속한 캐릭터를 사용한다.
+        if (teamHeadViewActive)
+        {
+            return headCamera != null
+                ? headCamera.GetComponentInParent<PartRotationController>()
+                : null;
+        }
+
+        // 오프라인 디버그 PlayerRoot에서는 자기 캐릭터의 각도를 사용한다.
+        PartRotationController localRotation =
+            GetComponent<PartRotationController>();
+
+        if (localRotation != null)
+            return localRotation;
+
+        return headCamera != null
+            ? headCamera.GetComponentInParent<PartRotationController>()
+            : null;
     }
 
     public void SetTeamHeadView(Camera teamCamera)
@@ -125,7 +144,9 @@ public class RoleCameraController : MonoBehaviour
 
     public void SetTeamBodyView(BodyAim teamAim)
     {
-        Camera teamCamera = teamAim != null ? teamAim.ViewCamera : null;
+        Camera teamCamera = teamAim != null
+            ? teamAim.ViewCamera
+            : null;
 
         if (teamCamera != null)
         {
@@ -159,14 +180,21 @@ public class RoleCameraController : MonoBehaviour
     {
         currentView = role;
 
-        mapBodyControls.SetBodyView(role == ViewRole.Body && !teamBodyViewActive);
+        mapBodyControls.SetBodyView(
+            role == ViewRole.Body && !teamBodyViewActive
+        );
 
         if (legInput != null)
-            legInput.enabled = role == ViewRole.Debug || role == ViewRole.Spectator;
+        {
+            legInput.enabled =
+                role == ViewRole.Debug ||
+                role == ViewRole.Spectator;
+        }
 
-        // 팀 머리의 화살표 입력은 네트워크 쪽에서 처리한다.
+        // 팀 Head 시점 입력은 네트워크 쪽에서 처리한다.
         if (testInput != null)
-            testInput.enabled = !teamHeadViewActive && role != ViewRole.Body;
+            testInput.enabled = !teamHeadViewActive &&
+                                role != ViewRole.Body;
 
         SetCamera(headCamera, role == ViewRole.Head);
         SetCamera(bodyCamera, role == ViewRole.Body);

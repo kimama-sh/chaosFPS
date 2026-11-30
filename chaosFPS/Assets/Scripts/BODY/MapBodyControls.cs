@@ -35,8 +35,13 @@ namespace ChaosFPS.Body
 
         private void Update()
         {
-            if (!bodyView || NetworkLobbyPanel.IsTyping)
+            if (!bodyView ||
+                NetworkLobbyPanel.IsTyping ||
+                !NetworkPlayerRoleState.LocalMatchStarted)
+            {
                 return;
+            }
+
 
             float turn =
                 (Input.GetKey(KeyCode.L) ? 1f : 0f)

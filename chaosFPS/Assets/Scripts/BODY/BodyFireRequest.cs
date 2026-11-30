@@ -1,6 +1,8 @@
 using Mirror;
 using UnityEngine;
 using ChaosFPS.Body;
+using ChaosFPS.Networking;
+
 
 public sealed class BodyFireRequest : NetworkBehaviour
 {
@@ -21,6 +23,17 @@ public sealed class BodyFireRequest : NetworkBehaviour
     [Command]
     private void CmdRequestFire(Vector3 direction)
     {
+        NetworkPlayerRoleState roleState = GetComponent<NetworkPlayerRoleState>();
+
+        if (roleState == null ||
+            !roleState.IsMatchStarted ||
+            roleState.Team == ChaosTeam.Unassigned ||
+            roleState.Role != PlayerRole.Body)
+        {
+            return;
+        }
+
+
         Transform bodyOrigin = mapFireOrigin != null ? mapFireOrigin.ShotOrigin : null;
 
         if (mapFireOrigin != null &&

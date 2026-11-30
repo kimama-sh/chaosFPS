@@ -7,79 +7,32 @@ namespace ChaosFPS.Networking
     public sealed class TeamCharacterNetworkController : NetworkBehaviour
     {
         [Header("Local Head View")]
-        [SerializeField]
-        private Camera headCamera;
-
+        [SerializeField] private Camera headCamera;
         private Camera previousMainCamera;
         private AudioListener previousMainAudioListener;
         private RoleCameraController integrationView;
         private bool previousMainCameraWasEnabled;
         private bool previousMainAudioListenerWasEnabled;
 
-
         [Header("Server setup")]
-        [SerializeField]
-        private ChaosTeam configuredTeam = ChaosTeam.Unassigned;
-
-        [SyncVar]
-        private ChaosTeam synchronizedTeam = ChaosTeam.Unassigned;
+        [SerializeField] private ChaosTeam configuredTeam = ChaosTeam.Unassigned;
+        [SyncVar] private ChaosTeam synchronizedTeam = ChaosTeam.Unassigned;
 
         [Header("Head settings")]
-        [SerializeField, Min(0f)]
-        private float headYawSpeed = 120f;
+        [SerializeField, Min(0f)] private float headYawSpeed = 120f;
 
         [Header("Character references")]
-        [SerializeField]
-        private PartRotationController partRotation;
-
-        [SerializeField]
-        private LegMovement legMovement;
-
-        [SerializeField]
-        private BodyAim bodyAim;
-
-        [SerializeField]
-        private BodyMapFireOrigin fireOrigin;
-
-        [SerializeField]
-        private CharacterHealth health;
+        [SerializeField] private PartRotationController partRotation;
+        [SerializeField] private LegMovement legMovement;
+        [SerializeField] private BodyAim bodyAim;
+        [SerializeField] private BodyMapFireOrigin fireOrigin;
+        [SerializeField] private CharacterHealth health;
 
         [SyncVar(hook = nameof(OnSynchronizedHeadYawChanged))]
         private float synchronizedHeadYaw;
-
-        // 유효한 몸통 각도는 0 이상이다. -1은 아직 각도를 받기 전이다.
         [SyncVar] private float synchronizedBodyYaw = -1f;
-
         [SyncVar(hook = nameof(OnSynchronizedHeadPitchChanged))]
         private float synchronizedHeadPitch;
-
-        [Server]
-        public void ServerApplyBodyYawInput(float input, float deltaTime)
-        {
-            if (bodyAim != null)
-                bodyAim.Turn(input, deltaTime);
-        }
-
-        private void Update()
-        {
-            if (isClient && !isServer &&
-                partRotation != null && synchronizedBodyYaw >= 0f)
-            {
-                partRotation.SetBodyYaw(synchronizedBodyYaw);
-            }
-        }
-
-        private void LateUpdate()
-        {
-            if (partRotation == null || bodyAim == null)
-                return;
-
-            if (isServer)
-                synchronizedBodyYaw = partRotation.BodyYaw;
-
-            if (isServer || isClient)
-                bodyAim.AlignToBody();
-        }
 
         public ChaosTeam Team => synchronizedTeam;
         public PartRotationController PartRotation => partRotation;
@@ -90,39 +43,44 @@ namespace ChaosFPS.Networking
 
         private void Awake()
         {
-            if (partRotation == null)
-                partRotation = GetComponent<PartRotationController>();
+            if (partRotation == null) partRotation = GetComponent<PartRotationController>();
+            if (legMovement == null) legMovement = GetComponent<LegMovement>();
+            if (bodyAim == null) bodyAim = GetComponentInChildren<BodyAim>(true);
+            if (fireOrigin == null) fireOrigin = GetComponent<BodyMapFireOrigin>();
+            if (health == null) health = GetComponent<CharacterHealth>();
+        }
 
-            if (legMovement == null)
-                legMovement = GetComponent<LegMovement>();
+        private void Update()
+        {
+            if (isClient && !isServer && partRotation != null && synchronizedBodyYaw >= 0f)
+                partRotation.SetBodyYaw(synchronizedBodyYaw);
+        }
 
-            if (bodyAim == null)
-                bodyAim = GetComponentInChildren<BodyAim>(true);
-
-            if (fireOrigin == null)
-                fireOrigin = GetComponent<BodyMapFireOrigin>();
-
-            if (health == null)
-                health = GetComponent<CharacterHealth>();
+        private void LateUpdate()
+        {
+            if (partRotation == null || bodyAim == null)
+                return;
+            if (isServer)
+                synchronizedBodyYaw = partRotation.BodyYaw;
+            if (isServer || isClient)
+                bodyAim.AlignToBody();
         }
 
         public void SetLocalHeadView(bool active)
         {
             if (headCamera == null)
             {
-                Debug.LogError($"[{name}] Head Camera reference is missing.", this);
+                if (active) Debug.LogError($"[{name}] Head Camera reference is missing.", this);
                 return;
             }
 
             AudioListener headListener = headCamera.GetComponent<AudioListener>();
             if (active)
             {
-                foreach (var controller in FindObjectsOfType<RoleCameraController>())
+                foreach (RoleCameraController controller in FindObjectsOfType<RoleCameraController>())
                 {
-                    if (!controller.isActiveAndEnabled ||
-                        controller.gameObject.scene != gameObject.scene)
+                    if (!controller.isActiveAndEnabled || controller.gameObject.scene != gameObject.scene)
                         continue;
-
                     integrationView = controller;
                     integrationView.SetTeamHeadView(headCamera);
                     return;
@@ -140,89 +98,54 @@ namespace ChaosFPS.Networking
                 if (previousMainCamera == null)
                 {
                     Camera currentMainCamera = Camera.main;
-
                     if (currentMainCamera != null && currentMainCamera != headCamera)
                     {
                         previousMainCamera = currentMainCamera;
                         previousMainCameraWasEnabled = currentMainCamera.enabled;
-                        previousMainAudioListener =
-                            currentMainCamera.GetComponent<AudioListener>();
-
+                        previousMainAudioListener = currentMainCamera.GetComponent<AudioListener>();
                         previousMainAudioListenerWasEnabled =
-                            previousMainAudioListener != null &&
-                            previousMainAudioListener.enabled;
-
+                            previousMainAudioListener != null && previousMainAudioListener.enabled;
                         currentMainCamera.enabled = false;
-
                         if (previousMainAudioListener != null)
                             previousMainAudioListener.enabled = false;
                     }
                 }
-
                 headCamera.enabled = true;
-
-                if (headListener != null)
-                    headListener.enabled = true;
-
+                if (headListener != null) headListener.enabled = true;
                 return;
             }
 
             headCamera.enabled = false;
-
-            if (headListener != null)
-                headListener.enabled = false;
-
+            if (headListener != null) headListener.enabled = false;
             if (previousMainCamera != null)
-            {
                 previousMainCamera.enabled = previousMainCameraWasEnabled;
-
-                if (previousMainAudioListener != null)
-                {
-                    previousMainAudioListener.enabled =
-                        previousMainAudioListenerWasEnabled;
-                }
-            }
-
+            if (previousMainAudioListener != null)
+                previousMainAudioListener.enabled = previousMainAudioListenerWasEnabled;
             previousMainCamera = null;
             previousMainAudioListener = null;
         }
 
-        public static TeamCharacterNetworkController FindClientTeam(
-            ChaosTeam requestedTeam)
+        public static TeamCharacterNetworkController FindClientTeam(ChaosTeam requestedTeam)
         {
             if (!NetworkClient.active)
                 return null;
-
             foreach (NetworkIdentity identity in NetworkClient.spawned.Values)
             {
-                if (identity == null)
-                    continue;
-
-                TeamCharacterNetworkController character =
-                    identity.GetComponent<TeamCharacterNetworkController>();
-
-                if (character != null && character.Team == requestedTeam)
-                    return character;
+                if (identity == null) continue;
+                TeamCharacterNetworkController character = identity.GetComponent<TeamCharacterNetworkController>();
+                if (character != null && character.Team == requestedTeam) return character;
             }
-
             return null;
         }
 
-
         public override void OnStartServer()
         {
-            if (configuredTeam != ChaosTeam.TeamA &&
-                configuredTeam != ChaosTeam.TeamB)
+            if (configuredTeam != ChaosTeam.TeamA && configuredTeam != ChaosTeam.TeamB)
             {
-                Debug.LogError(
-                    $"[{name}] Configured Team이 지정되지 않았습니다.",
-                    this
-                );
+                Debug.LogError($"[{name}] Configured Team is not assigned.", this);
                 return;
             }
-
             synchronizedTeam = configuredTeam;
-
             if (partRotation != null)
             {
                 synchronizedHeadYaw = partRotation.HeadYaw;
@@ -230,93 +153,83 @@ namespace ChaosFPS.Networking
             }
             else
             {
-                Debug.LogError(
-                    $"[{name}] PartRotationController가 없습니다.",
-                    this
-                );
+                Debug.LogError($"[{name}] PartRotationController is missing.", this);
             }
-
-            Debug.Log(
-                $"[Server] {name} registered as {Team}",
-                this
-            );
+            Debug.Log($"[Server] {name} registered as {Team}", this);
         }
 
         public override void OnStartClient()
         {
             ApplySynchronizedHeadRotation();
-
-            Debug.Log(
-                $"[Client] {name} received team: {Team}",
-                this
-            );
+            Debug.Log($"[Client] {name} received team: {Team}", this);
         }
 
         [Server]
         public void ServerApplyHeadYawInput(float input, float deltaTime)
         {
-            if (partRotation == null)
-                return;
-
+            if (partRotation == null) return;
             input = Mathf.Clamp(input, -1f, 1f);
-
-            float yawDelta =
-                input * headYawSpeed * deltaTime;
-
+            float yawDelta = input * headYawSpeed * deltaTime;
             partRotation.RotateHead(yawDelta, 0f);
-
             synchronizedHeadYaw = partRotation.HeadYaw;
             synchronizedHeadPitch = partRotation.HeadPitch;
         }
 
-        private void OnSynchronizedHeadYawChanged(
-            float previous,
-            float current)
+        [Server]
+        public void ServerApplyBodyYawInput(float input, float deltaTime)
         {
-            if (!isServer)
-                ApplySynchronizedHeadRotation();
+            if (bodyAim != null)
+                bodyAim.Turn(input, deltaTime);
         }
 
-        private void OnSynchronizedHeadPitchChanged(
-            float previous,
-            float current)
+        [Server]
+        public void ServerResetRoundState()
         {
-            if (!isServer)
-                ApplySynchronizedHeadRotation();
+            if (partRotation != null)
+            {
+                partRotation.SetHeadRotation(0f, 0f);
+                partRotation.SetBodyYaw(0f);
+                synchronizedHeadYaw = 0f;
+                synchronizedHeadPitch = 0f;
+                synchronizedBodyYaw = 0f;
+            }
+            if (health != null)
+                health.ResetHealth();
+            if (legMovement != null)
+            {
+                legMovement.SetNetworkInputDriven(true);
+                legMovement.enabled = true;
+            }
+            if (bodyAim != null)
+                bodyAim.AlignToBody();
+        }
+
+        private void OnSynchronizedHeadYawChanged(float previous, float current)
+        {
+            if (!isServer) ApplySynchronizedHeadRotation();
+        }
+
+        private void OnSynchronizedHeadPitchChanged(float previous, float current)
+        {
+            if (!isServer) ApplySynchronizedHeadRotation();
         }
 
         private void ApplySynchronizedHeadRotation()
         {
-            if (partRotation == null)
-                return;
-
-            partRotation.SetHeadRotation(
-                synchronizedHeadYaw,
-                synchronizedHeadPitch
-            );
+            if (partRotation == null) return;
+            partRotation.SetHeadRotation(synchronizedHeadYaw, synchronizedHeadPitch);
         }
 
-        public static TeamCharacterNetworkController FindServerTeam(
-            ChaosTeam requestedTeam)
+        public static TeamCharacterNetworkController FindServerTeam(ChaosTeam requestedTeam)
         {
             if (!NetworkServer.active)
                 return null;
-
             foreach (NetworkIdentity identity in NetworkServer.spawned.Values)
             {
-                if (identity == null)
-                    continue;
-
-                TeamCharacterNetworkController character =
-                    identity.GetComponent<TeamCharacterNetworkController>();
-
-                if (character != null &&
-                    character.Team == requestedTeam)
-                {
-                    return character;
-                }
+                if (identity == null) continue;
+                TeamCharacterNetworkController character = identity.GetComponent<TeamCharacterNetworkController>();
+                if (character != null && character.Team == requestedTeam) return character;
             }
-
             return null;
         }
     }

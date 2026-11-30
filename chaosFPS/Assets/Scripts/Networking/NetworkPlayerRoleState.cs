@@ -6,194 +6,172 @@ namespace ChaosFPS.Networking
 {
     public sealed class NetworkPlayerRoleState : NetworkBehaviour
     {
+        private const int PlayersPerTeam = 3;
+        private const int MaxPlayers = 6;
+        private const float InputChangeThreshold = 0.001f;
+        private const float LegInputTimeout = 0.75f;
+        private static readonly List<NetworkPlayerRoleState> ServerPlayers = new List<NetworkPlayerRoleState>();
+
         private TeamCharacterNetworkController localHeadViewCharacter;
         private RoleCameraController localBodyView;
         private ChaosTeam lastLocalViewTeam = ChaosTeam.Unassigned;
         private PlayerRole lastLocalViewRole = PlayerRole.Unassigned;
+        private bool lastLocalViewMatchStarted;
         private bool hasLocalViewState;
 
-        private const int PlayersPerTeam = 3;
-        private const float InputChangeThreshold = 0.001f;
+        [SyncVar] private ChaosTeam team = ChaosTeam.Unassigned;
+        [SyncVar] private PlayerRole role = PlayerRole.Unassigned;
+        [SyncVar] private bool matchStarted;
 
-        private static readonly List<NetworkPlayerRoleState> ServerPlayers =
-            new List<NetworkPlayerRoleState>();
-
-        [SyncVar]
-        private ChaosTeam team = ChaosTeam.Unassigned;
-
-        [SyncVar]
-        private PlayerRole role = PlayerRole.Unassigned;
-
-        // 서버에서 유지하는 현재 Head 입력값
         private float serverHeadYawInput;
         private float serverBodyYawInput;
-        private float lastSentBodyYawInput;
-
-        // 로컬 입력을 바꿀 때만 서버에 전송하기 위한 값
         private float lastSentHeadYawInput;
+        private float lastSentBodyYawInput;
         private bool hasSentHeadYawInput;
+        private LegInputData serverLegInput;
+        private bool serverPendingJump;
+        private float serverLegInputUpdatedAt;
 
         public ChaosTeam Team => team;
         public PlayerRole Role => role;
+        public bool IsMatchStarted => matchStarted;
+
+        public static bool LocalMatchStarted
+        {
+            get
+            {
+                if (!NetworkClient.active)
+                    return true;
+                NetworkIdentity localPlayer = NetworkClient.localPlayer;
+                return localPlayer != null &&
+                       localPlayer.TryGetComponent<NetworkPlayerRoleState>(out var state) &&
+                       state.IsMatchStarted;
+            }
+        }
 
         public override void OnStartServer()
         {
             ServerPlayers.RemoveAll(player => player == null);
-
-            int teamACount = CountTeam(ChaosTeam.TeamA);
-            int teamBCount = CountTeam(ChaosTeam.TeamB);
-
-            // 먼저 들어온 세 명은 TeamA, 다음 세 명은 TeamB
-            if (teamACount < PlayersPerTeam)
+            foreach (NetworkPlayerRoleState player in ServerPlayers)
             {
-                team = ChaosTeam.TeamA;
+                if (player != null && player.matchStarted)
+                {
+                    connectionToClient?.Disconnect();
+                    return;
+                }
             }
-            else if (teamBCount < PlayersPerTeam)
+            if (ServerPlayers.Count >= MaxPlayers)
             {
-                team = ChaosTeam.TeamB;
-            }
-            else
-            {
-                Debug.LogWarning("[Lobby] 모든 팀 슬롯이 찼습니다.");
                 connectionToClient?.Disconnect();
                 return;
             }
 
+            team = ChaosTeam.Unassigned;
             role = PlayerRole.Unassigned;
-            serverHeadYawInput = 0f;
-            serverBodyYawInput = 0f;
-
+            matchStarted = false;
+            ServerClearInputs();
             ServerPlayers.Add(this);
-
-            Debug.Log(
-                $"[Lobby] Player {netId} assigned to {team}"
-            );
         }
 
         public override void OnStopServer()
         {
             ServerPlayers.Remove(this);
+            if (ServerPlayers.Count == 0)
+                ResetTeamLegMovement();
         }
 
         private void Update()
         {
-            if (isServer)
+            if (isServer && matchStarted && MatchRoundController.ServerRoundActive)
             {
                 ServerTickHeadInput();
                 ServerTickBodyInput();
+                ServerTickLegInput();
             }
-
             if (!isLocalPlayer || !NetworkClient.active)
                 return;
-
             UpdateLocalRoleView();
             UpdateLocalHeadInput();
             UpdateLocalBodyInput();
+            UpdateLocalLegInput();
+        }
+
+        private void UpdateLocalRoleView()
+        {
+            bool stateChanged = !hasLocalViewState || team != lastLocalViewTeam ||
+                role != lastLocalViewRole || matchStarted != lastLocalViewMatchStarted;
+            if (stateChanged)
+            {
+                ClearLocalBodyView();
+                ClearLocalHeadView();
+                lastLocalViewTeam = team;
+                lastLocalViewRole = role;
+                lastLocalViewMatchStarted = matchStarted;
+                hasLocalViewState = true;
+            }
+            if (!matchStarted)
+                return;
+
+            if (role == PlayerRole.Body)
+            {
+                if (localBodyView != null)
+                    return;
+                TeamCharacterNetworkController character = TeamCharacterNetworkController.FindClientTeam(team);
+                if (character == null || character.BodyAim == null || character.BodyAim.ViewCamera == null)
+                    return;
+                foreach (RoleCameraController controller in FindObjectsOfType<RoleCameraController>())
+                {
+                    if (!controller.isActiveAndEnabled || controller.gameObject.scene != character.gameObject.scene)
+                        continue;
+                    localBodyView = controller;
+                    localBodyView.SetTeamBodyView(character.BodyAim);
+                    break;
+                }
+                return;
+            }
+
+            if (role != PlayerRole.Head || (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB))
+                return;
+            if (localHeadViewCharacter != null)
+                return;
+            localHeadViewCharacter = TeamCharacterNetworkController.FindClientTeam(team);
+            if (localHeadViewCharacter != null)
+                localHeadViewCharacter.SetLocalHeadView(true);
         }
 
         private void ClearLocalBodyView()
         {
             if (localBodyView == null)
                 return;
-
             localBodyView.SetTeamBodyView(null);
             localBodyView = null;
         }
 
-        private void UpdateLocalRoleView()
+        private void ClearLocalHeadView()
         {
-            bool roleStateChanged =
-                !hasLocalViewState ||
-                team != lastLocalViewTeam ||
-                role != lastLocalViewRole;
-
-            if (roleStateChanged)
-            {
-                ClearLocalBodyView();
-
-                if (localHeadViewCharacter != null)
-                {
-                    localHeadViewCharacter.SetLocalHeadView(false);
-                    localHeadViewCharacter = null;
-                }
-
-                lastLocalViewTeam = team;
-                lastLocalViewRole = role;
-                hasLocalViewState = true;
-            }
-
-            if (role == PlayerRole.Body)
-            {
-                if (localBodyView != null)
-                    return;
-
-                var character = TeamCharacterNetworkController.FindClientTeam(team);
-                if (character == null || character.BodyAim == null ||
-                    character.BodyAim.ViewCamera == null)
-                    return;
-
-                foreach (var controller in FindObjectsOfType<RoleCameraController>())
-                {
-                    if (!controller.isActiveAndEnabled ||
-                        controller.gameObject.scene != character.gameObject.scene)
-                        continue;
-
-                    localBodyView = controller;
-                    localBodyView.SetTeamBodyView(character.BodyAim);
-                    break;
-                }
-
+            if (localHeadViewCharacter == null)
                 return;
-            }
-
-            if (role != PlayerRole.Head ||
-                (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB))
-            {
-                return;
-            }
-
-            // 캐릭터 씬 오브젝트가 플레이어 상태보다 늦게 준비될 수 있으므로,
-            // 찾을 때까지 다음 프레임에 다시 검색함.
-            if (localHeadViewCharacter != null)
-                return;
-
-            localHeadViewCharacter =
-                TeamCharacterNetworkController.FindClientTeam(team);
-
-            if (localHeadViewCharacter != null)
-                localHeadViewCharacter.SetLocalHeadView(true);
+            localHeadViewCharacter.SetLocalHeadView(false);
+            localHeadViewCharacter = null;
         }
 
         public override void OnStopClient()
         {
             ClearLocalBodyView();
-
-            if (localHeadViewCharacter != null)
-            {
-                localHeadViewCharacter.SetLocalHeadView(false);
-                localHeadViewCharacter = null;
-            }
+            ClearLocalHeadView();
         }
 
         private void UpdateLocalHeadInput()
         {
             float yawInput = 0f;
-
-            if (role == PlayerRole.Head)
+            if (matchStarted && role == PlayerRole.Head && MatchRoundController.LocalRoundActive)
             {
-                if (Input.GetKey(KeyCode.LeftArrow))
-                    yawInput -= 1f;
-
-                if (Input.GetKey(KeyCode.RightArrow))
-                    yawInput += 1f;
+                if (Input.GetKey(KeyCode.LeftArrow)) yawInput -= 1f;
+                if (Input.GetKey(KeyCode.RightArrow)) yawInput += 1f;
             }
-
-            if (!hasSentHeadYawInput ||
-                Mathf.Abs(yawInput - lastSentHeadYawInput) >
-                InputChangeThreshold)
+            if (!hasSentHeadYawInput || Mathf.Abs(yawInput - lastSentHeadYawInput) > InputChangeThreshold)
             {
                 CmdSetHeadYawInput(yawInput);
-
                 lastSentHeadYawInput = yawInput;
                 hasSentHeadYawInput = true;
             }
@@ -204,67 +182,37 @@ namespace ChaosFPS.Networking
         {
             if (float.IsNaN(input) || float.IsInfinity(input))
                 return;
-
-            // 0 입력은 역할 변경·키 해제 때 허용해 서버 입력을 정지함.
-            if (Mathf.Abs(input) > InputChangeThreshold &&
-                role != PlayerRole.Head)
-            {
-                return;
-            }
-
-            if (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB)
+            if (!matchStarted || !MatchRoundController.ServerRoundActive || role != PlayerRole.Head ||
+                (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB))
             {
                 serverHeadYawInput = 0f;
                 return;
             }
-
-            serverHeadYawInput =
-                role == PlayerRole.Head
-                    ? Mathf.Clamp(input, -1f, 1f)
-                    : 0f;
+            serverHeadYawInput = Mathf.Clamp(input, -1f, 1f);
         }
 
         [Server]
         private void ServerTickHeadInput()
         {
-            if (role != PlayerRole.Head ||
-                (team != ChaosTeam.TeamA &&
-                 team != ChaosTeam.TeamB) ||
+            if (!matchStarted || !MatchRoundController.ServerRoundActive || role != PlayerRole.Head ||
                 Mathf.Abs(serverHeadYawInput) <= InputChangeThreshold)
-            {
                 return;
-            }
-
-            TeamCharacterNetworkController character =
-                TeamCharacterNetworkController.FindServerTeam(team);
-
-            if (character == null)
-                return;
-
-            character.ServerApplyHeadYawInput(
-                serverHeadYawInput,
-                Time.deltaTime
-            );
+            TeamCharacterNetworkController character = TeamCharacterNetworkController.FindServerTeam(team);
+            if (character != null)
+                character.ServerApplyHeadYawInput(serverHeadYawInput, Time.deltaTime);
         }
 
         private void UpdateLocalBodyInput()
         {
             float input = 0f;
-
-            if (role == PlayerRole.Body &&
-                localBodyView != null &&
-                !NetworkLobbyPanel.IsTyping)
+            if (matchStarted && role == PlayerRole.Body && MatchRoundController.LocalRoundActive &&
+                localBodyView != null && !NetworkLobbyPanel.IsTyping)
             {
-                if (Input.GetKey(KeyCode.J))
-                    input -= 1f;
-
-                if (Input.GetKey(KeyCode.L))
-                    input += 1f;
+                if (Input.GetKey(KeyCode.J)) input -= 1f;
+                if (Input.GetKey(KeyCode.L)) input += 1f;
             }
-
             if (input == lastSentBodyYawInput)
                 return;
-
             lastSentBodyYawInput = input;
             CmdSetBodyYawInput(input);
         }
@@ -274,118 +222,253 @@ namespace ChaosFPS.Networking
         {
             if (float.IsNaN(input) || float.IsInfinity(input))
                 return;
-
-            bool hasTeam = team == ChaosTeam.TeamA || team == ChaosTeam.TeamB;
-            serverBodyYawInput = role == PlayerRole.Body && hasTeam
-                ? Mathf.Clamp(input, -1f, 1f)
-                : 0f;
+            if (!matchStarted || !MatchRoundController.ServerRoundActive || role != PlayerRole.Body ||
+                (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB))
+            {
+                serverBodyYawInput = 0f;
+                return;
+            }
+            serverBodyYawInput = Mathf.Clamp(input, -1f, 1f);
         }
 
         [Server]
         private void ServerTickBodyInput()
         {
-            if (role != PlayerRole.Body ||
-                (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB) ||
+            if (!matchStarted || !MatchRoundController.ServerRoundActive || role != PlayerRole.Body ||
                 serverBodyYawInput == 0f)
                 return;
-
-            var character = TeamCharacterNetworkController.FindServerTeam(team);
+            TeamCharacterNetworkController character = TeamCharacterNetworkController.FindServerTeam(team);
             if (character != null)
                 character.ServerApplyBodyYawInput(serverBodyYawInput, Time.deltaTime);
         }
 
+        private void UpdateLocalLegInput()
+        {
+            if (!matchStarted || role != PlayerRole.Legs || !MatchRoundController.LocalRoundActive)
+                return;
+            TeamCharacterNetworkController character = TeamCharacterNetworkController.FindClientTeam(team);
+            LegInputSource source = character != null && character.LegMovement != null
+                ? character.LegMovement.inputSource : null;
+            if (source == null || !source.isActiveAndEnabled)
+                return;
+            LegInputData input = source.ReadInput();
+            CmdSetLegInput(input.move, input.turn, input.jump, input.sprint);
+        }
+
+        [Command]
+        private void CmdSetLegInput(Vector2 move, float turn, bool jump, bool sprint)
+        {
+            if (!matchStarted || !MatchRoundController.ServerRoundActive || role != PlayerRole.Legs ||
+                (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB) ||
+                float.IsNaN(move.x) || float.IsInfinity(move.x) ||
+                float.IsNaN(move.y) || float.IsInfinity(move.y) ||
+                float.IsNaN(turn) || float.IsInfinity(turn))
+            {
+                serverLegInput = default;
+                serverPendingJump = false;
+                return;
+            }
+            serverLegInput.move = Vector2.ClampMagnitude(move, 1f);
+            serverLegInput.turn = Mathf.Clamp(turn, -1f, 1f);
+            serverLegInput.sprint = sprint;
+            serverLegInput.jump = false;
+            if (jump) serverPendingJump = true;
+            serverLegInputUpdatedAt = Time.time;
+        }
+
+        [Server]
+        private void ServerTickLegInput()
+        {
+            if (!matchStarted || !MatchRoundController.ServerRoundActive || role != PlayerRole.Legs ||
+                (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB))
+                return;
+            TeamCharacterNetworkController character = TeamCharacterNetworkController.FindServerTeam(team);
+            if (character == null || character.LegMovement == null || !character.LegMovement.enabled)
+                return;
+            if (Time.time - serverLegInputUpdatedAt > LegInputTimeout)
+            {
+                serverLegInput = default;
+                serverPendingJump = false;
+            }
+            LegInputData input = serverLegInput;
+            input.jump = serverPendingJump;
+            serverPendingJump = false;
+            character.LegMovement.Simulate(input, Time.deltaTime);
+        }
+
+        public void RequestTeam(ChaosTeam requestedTeam)
+        {
+            if (isLocalPlayer) CmdRequestTeam(requestedTeam);
+        }
+
+        [Command]
+        private void CmdRequestTeam(ChaosTeam requestedTeam) => ServerSetTeam(requestedTeam);
+
+        public void RequestHostAssignTeam(uint targetNetId, ChaosTeam requestedTeam)
+        {
+            if (isLocalPlayer) CmdHostAssignTeam(targetNetId, requestedTeam);
+        }
+
+        [Command]
+        private void CmdHostAssignTeam(uint targetNetId, ChaosTeam requestedTeam)
+        {
+            if (connectionToClient != NetworkServer.localConnection || matchStarted)
+                return;
+            if (!NetworkServer.spawned.TryGetValue(targetNetId, out NetworkIdentity identity))
+                return;
+            NetworkPlayerRoleState target = identity.GetComponent<NetworkPlayerRoleState>();
+            if (target != null) target.ServerSetTeam(requestedTeam);
+        }
+
+        [Server]
+        private void ServerSetTeam(ChaosTeam requestedTeam)
+        {
+            if (matchStarted || (requestedTeam != ChaosTeam.Unassigned &&
+                requestedTeam != ChaosTeam.TeamA && requestedTeam != ChaosTeam.TeamB))
+                return;
+            if (requestedTeam != ChaosTeam.Unassigned && CountTeam(requestedTeam, this) >= PlayersPerTeam)
+                return;
+            if (team == requestedTeam)
+                return;
+            team = requestedTeam;
+            role = PlayerRole.Unassigned;
+            ServerClearInputs();
+        }
+
         public void RequestRole(PlayerRole requestedRole)
         {
-            if (!isLocalPlayer)
-                return;
-
-            CmdSelectRole(requestedRole);
+            if (isLocalPlayer) CmdSelectRole(requestedRole);
         }
 
         [Command]
         private void CmdSelectRole(PlayerRole requestedRole)
         {
-            if (team != ChaosTeam.TeamA &&
-                team != ChaosTeam.TeamB)
-            {
+            if (matchStarted || (team != ChaosTeam.TeamA && team != ChaosTeam.TeamB))
                 return;
-            }
-
-            if (!IsSelectableRole(requestedRole) &&
-                requestedRole != PlayerRole.Unassigned)
-            {
+            if (!IsSelectableRole(requestedRole) && requestedRole != PlayerRole.Unassigned)
                 return;
-            }
-
             if (requestedRole != PlayerRole.Unassigned)
             {
                 foreach (NetworkPlayerRoleState player in ServerPlayers)
                 {
-                    if (player == null || player == this)
-                        continue;
-
-                    if (player.team == team && player.role == requestedRole)
-                    {
-                        Debug.Log(
-                            $"[Lobby] {requestedRole} is already taken in {team}"
-                        );
-                        return;
-                    }
+                    if (player == null || player == this) continue;
+                    if (player.team == team && player.role == requestedRole) return;
                 }
             }
-
-            // 역할을 바꾸거나 취소할 때 이전 입력이 계속 적용되지 않게 함.
-            if (role != requestedRole)
-            {
-                serverHeadYawInput = 0f;
-                serverBodyYawInput = 0f;
-            }
-
             role = requestedRole;
+            ServerClearInputs();
+        }
 
-            Debug.Log(
-                $"[Lobby] Player {netId} selected {role}"
-            );
+        public void RequestStartMatch()
+        {
+            if (isLocalPlayer) CmdRequestStartMatch();
+        }
+
+        [Command]
+        private void CmdRequestStartMatch()
+        {
+            if (connectionToClient != NetworkServer.localConnection || matchStarted)
+                return;
+            ServerPlayers.RemoveAll(player => player == null);
+            if (ServerPlayers.Count < 2)
+                return;
+            foreach (NetworkPlayerRoleState player in ServerPlayers)
+            {
+                if (player.team != ChaosTeam.TeamA && player.team != ChaosTeam.TeamB)
+                    return;
+            }
+            if (CountTeam(ChaosTeam.TeamA) == 0 || CountTeam(ChaosTeam.TeamB) == 0)
+                return;
+            if (!ServerEnableTeamLegMovement())
+                return;
+            foreach (NetworkPlayerRoleState player in ServerPlayers)
+            {
+                player.ServerClearInputs();
+                player.matchStarted = true;
+            }
+            Debug.Log("[Lobby] Match started.");
+        }
+
+        [Server]
+        private static bool ServerEnableTeamLegMovement()
+        {
+            TeamCharacterNetworkController teamA = TeamCharacterNetworkController.FindServerTeam(ChaosTeam.TeamA);
+            TeamCharacterNetworkController teamB = TeamCharacterNetworkController.FindServerTeam(ChaosTeam.TeamB);
+            if (teamA == null || teamB == null || teamA.LegMovement == null || teamB.LegMovement == null)
+            {
+                Debug.LogError("[Lobby] TeamA/TeamB character or LegMovement reference is missing.");
+                return false;
+            }
+            ActivateLegMovement(teamA);
+            ActivateLegMovement(teamB);
+            return true;
+        }
+
+        [Server]
+        private static void ActivateLegMovement(TeamCharacterNetworkController character)
+        {
+            character.LegMovement.SetNetworkInputDriven(true);
+            character.LegMovement.enabled = true;
+        }
+
+        private static void ResetTeamLegMovement()
+        {
+            TeamCharacterNetworkController[] characters = Object.FindObjectsOfType<TeamCharacterNetworkController>();
+            foreach (TeamCharacterNetworkController character in characters)
+            {
+                if (character == null || character.LegMovement == null) continue;
+                character.LegMovement.SetNetworkInputDriven(false);
+                character.LegMovement.enabled = false;
+            }
+        }
+
+        [Server]
+        private void ServerClearInputs()
+        {
+            serverHeadYawInput = 0f;
+            serverBodyYawInput = 0f;
+            serverLegInput = default;
+            serverPendingJump = false;
+            serverLegInputUpdatedAt = Time.time;
+        }
+
+        [Server]
+        public void ServerClearRoundInputs() => ServerClearInputs();
+
+        [Server]
+        public void ServerResetForLobby()
+        {
+            matchStarted = false;
+            team = ChaosTeam.Unassigned;
+            role = PlayerRole.Unassigned;
+            ServerClearInputs();
         }
 
         public bool IsRoleTakenByTeammate(PlayerRole requestedRole)
         {
             if (team == ChaosTeam.Unassigned || !IsSelectableRole(requestedRole))
                 return false;
-
             foreach (NetworkIdentity identity in NetworkClient.spawned.Values)
             {
-                NetworkPlayerRoleState other =
-                    identity.GetComponent<NetworkPlayerRoleState>();
-
-                if (other == null || other == this)
-                    continue;
-
-                if (other.Team == Team && other.Role == requestedRole)
-                    return true;
+                NetworkPlayerRoleState other = identity.GetComponent<NetworkPlayerRoleState>();
+                if (other == null || other == this) continue;
+                if (other.Team == Team && other.Role == requestedRole) return true;
             }
-
             return false;
         }
 
-        private static int CountTeam(ChaosTeam targetTeam)
+        private static int CountTeam(ChaosTeam targetTeam, NetworkPlayerRoleState except = null)
         {
             int count = 0;
-
             foreach (NetworkPlayerRoleState player in ServerPlayers)
-            {
-                if (player != null && player.team == targetTeam)
+                if (player != null && player != except && player.team == targetTeam)
                     count++;
-            }
-
             return count;
         }
 
         private static bool IsSelectableRole(PlayerRole candidate)
         {
-            return candidate == PlayerRole.Head ||
-                   candidate == PlayerRole.Body ||
-                   candidate == PlayerRole.Legs;
+            return candidate == PlayerRole.Head || candidate == PlayerRole.Body || candidate == PlayerRole.Legs;
         }
     }
 }
