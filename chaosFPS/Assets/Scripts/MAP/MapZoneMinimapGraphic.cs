@@ -6,8 +6,8 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class MapZoneMinimapGraphic : MaskableGraphic
 {
-    [SerializeField, Min(0.5f)] private float borderThickness = 3.5f;
-    [SerializeField] private Color borderColor = Color.black;
+    [SerializeField, Min(0.5f)] private float borderThickness = 4.5f;
+    [SerializeField] private Color borderColor = new Color32(144, 173, 183, 255);
 
     private static readonly Vector2Int[] FloodDirections =
     {
