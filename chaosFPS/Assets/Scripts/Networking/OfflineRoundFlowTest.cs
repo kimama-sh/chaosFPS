@@ -110,7 +110,7 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!showOverlay || !IsOffline || soloMapTest)
+        if (!showOverlay || !IsOffline)
             return;
 
         EnsureStyles();
