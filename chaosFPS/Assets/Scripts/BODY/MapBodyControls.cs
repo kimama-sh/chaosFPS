@@ -15,6 +15,8 @@ namespace ChaosFPS.Body
         [SerializeField] private EnemyHitHealthBar hitHealthBar;
         [SerializeField, Min(0f)] private float shotRange = 50f;
         [SerializeField, Min(1)] private int shotDamage = 25;
+        [SerializeField] private bool offlineHandTest;
+        [SerializeField] private BodyHandInput offlineHandInput;
 
         private bool bodyView;
         private bool legInputWasEnabled;
@@ -48,20 +50,20 @@ namespace ChaosFPS.Body
                 - (Input.GetKey(KeyCode.J) ? 1f : 0f);
 
             aim.Turn(turn, Time.deltaTime);
-
-            Vector3 mouse = Input.mousePosition;
-
-            if (NetworkLobbyPanel.BlocksAim(mouse) ||
-                !aim.ViewCamera.pixelRect.Contains(new Vector2(mouse.x, mouse.y)))
+            if (!Application.isFocused)
                 return;
 
-            aim.SetAim(
-                aim.ViewCamera.ScreenToViewportPoint(mouse)
-            );
+            if (offlineHandTest && !NetworkClient.active && !NetworkServer.active &&
+                offlineHandInput != null && offlineHandInput.TryReadAim(out var handAim))
+            {
+                aim.SetAim(handAim);
+            }
 
-            fireRequested =
-                Input.GetMouseButtonDown(0)
-                || Input.GetKeyDown(KeyCode.Space);
+            Vector2 mouse = Input.mousePosition;
+            if (NetworkLobbyPanel.BlocksAim(mouse) || !aim.ViewCamera.pixelRect.Contains(mouse))
+                return;
+
+            fireRequested = Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space);
         }
 
         private void LateUpdate()
@@ -106,6 +108,8 @@ namespace ChaosFPS.Body
             }
             else
             {
+                if (offlineHandTest && !NetworkClient.active && !NetworkServer.active)
+                    offlineHandInput?.StopTracking();
                 for (int i = 0; i < playerRenderers.Length; i++)
                 {
                     playerRenderers[i].forceRenderingOff =
@@ -195,8 +199,10 @@ namespace ChaosFPS.Body
             if (!bodyView)
                 return;
 
-            GUI.Label(new Rect(12, 12, 540, 24),
-                "J / L: Turn   Mouse: Aim   Click / Space: Fire");
+            bool showHandTestHint = offlineHandTest && !NetworkClient.active && !NetworkServer.active;
+            GUI.Label(new Rect(12, 12, 540, 24), showHandTestHint
+                ? "J / L: Turn   Index: Aim   Click / Space: Fire"
+                : "J / L: Turn   Click / Space: Fire");
             GUI.Label(new Rect(12, 36, 540, 24), shotResult ?? "Ready");
 
             DrawAimReticle(aim);

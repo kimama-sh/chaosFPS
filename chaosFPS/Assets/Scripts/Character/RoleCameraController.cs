@@ -1,3 +1,4 @@
+using Mirror;
 using UnityEngine;
 using ChaosFPS.Body;
 using ChaosFPS.Networking;
@@ -30,6 +31,7 @@ public class RoleCameraController : MonoBehaviour
     [SerializeField] private ViewRole currentView;
     [SerializeField] private GameObject legsHud;
     [SerializeField] private GameObject legsSilhouetteCamera;
+    [SerializeField] private BodyHandInput bodyHandInput;
 
     private bool teamHeadViewActive;
     private Camera previousHeadCamera;
@@ -65,16 +67,20 @@ public class RoleCameraController : MonoBehaviour
 
         if (teamBodyViewActive)
         {
-            Vector3 mouse = Input.mousePosition;
+            if (teamBodyAim == null || bodyCamera == null || !Application.isFocused)
+                return;
 
-            if (teamBodyAim != null &&
-                bodyCamera != null &&
-                bodyCamera.pixelRect.Contains((Vector2)mouse) &&
-                !NetworkLobbyPanel.BlocksAim(mouse))
+            if (bodyHandInput != null && bodyHandInput.TryReadAim(out var handAim))
+                teamBodyAim.SetAim(handAim);
+
+            Vector2 mouse = Input.mousePosition;
+            if (Input.GetMouseButtonDown(0) &&
+                bodyCamera.pixelRect.Contains(mouse) &&
+                !NetworkLobbyPanel.BlocksAim(mouse) &&
+                NetworkClient.localPlayer != null &&
+                NetworkClient.localPlayer.TryGetComponent<BodyFireRequest>(out var fireRequest))
             {
-                teamBodyAim.SetAim(
-                    bodyCamera.ScreenToViewportPoint(mouse)
-                );
+                fireRequest.RequestFire(teamBodyAim.GetAimRay().direction);
             }
 
             return;
@@ -173,6 +179,7 @@ public class RoleCameraController : MonoBehaviour
         previousBodyCamera = null;
         teamBodyAim = null;
         teamBodyViewActive = false;
+        bodyHandInput?.StopTracking();
         SetView(viewBeforeTeamBody);
     }
 

@@ -32,6 +32,15 @@
       },
       "url": "https://registry.npmjs.org"
     },
+    "com.github.homuler.mediapipe": {
+      "version": "file:LocalDependencies/com.github.homuler.mediapipe-0.16.3.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.unity.ugui": "1.0.0",
+        "com.unity.test-framework": "1.0.0"
+      }
+    },
     "com.nickmaltbie.minimaptools": {
       "version": "https://github.com/nicholas-maltbie/MinimapTools.git#release/latest",
       "depth": 0,

@@ -13,8 +13,9 @@
     }
   ],
   "dependencies": {
-    "com.nickmaltbie.minimaptools": "https://github.com/nicholas-maltbie/MinimapTools.git#release/latest",
     "com.adrenak.univoice": "4.12.0",
+    "com.github.homuler.mediapipe": "file:LocalDependencies/com.github.homuler.mediapipe-0.16.3.tgz",
+    "com.nickmaltbie.minimaptools": "https://github.com/nicholas-maltbie/MinimapTools.git#release/latest",
     "com.unity.animation.rigging": "1.2.1",
     "com.unity.collab-proxy": "2.12.4",
     "com.unity.feature.development": "1.0.1",
