@@ -328,7 +328,7 @@ namespace ChaosFPS.Networking
 
             GUI.Label(
                 new Rect(24f, 558f, 570f, 42f),
-                "모든 플레이어를 팀에 배정하세요. 양 팀에 각각 한 명 이상 필요합니다.",
+                "양 팀에 3명씩 배정하고, 각 팀에서 Head·Body·Legs를 하나씩 선택하세요.",
                 noteStyle
             );
 
@@ -352,7 +352,7 @@ namespace ChaosFPS.Networking
                     new Rect(24f, 675f, 570f, 22f),
                     canStart
                         ? "시작 후에는 팀과 역할 선택이 잠깁니다."
-                        : "팀 구성을 완료하면 시작 버튼이 활성화됩니다.",
+                        : "양 팀의 인원 배정과 역할 선택을 완료해야 시작할 수 있습니다.",
                     secondaryStyle
                 );
             }
@@ -536,24 +536,71 @@ namespace ChaosFPS.Networking
 
         private static bool CanStart(List<NetworkPlayerRoleState> players)
         {
-            if (players.Count < 2 || players.Count > TeamCapacity * 2)
+            if (players.Count != TeamCapacity * 2)
                 return false;
 
-            int teamA = 0;
-            int teamB = 0;
+            int teamA = CountTeam(players, ChaosTeam.TeamA);
+            int teamB = CountTeam(players, ChaosTeam.TeamB);
+
+            if (teamA != TeamCapacity || teamB != TeamCapacity)
+                return false;
 
             foreach (NetworkPlayerRoleState player in players)
             {
-                if (player.Team == ChaosTeam.TeamA)
-                    teamA++;
-                else if (player.Team == ChaosTeam.TeamB)
-                    teamB++;
-                else
+                if (player.Team != ChaosTeam.TeamA &&
+                    player.Team != ChaosTeam.TeamB)
                     return false;
             }
 
-            return teamA > 0 && teamB > 0 &&
-                   teamA <= TeamCapacity && teamB <= TeamCapacity;
+            return HasCompleteRoleSet(players, ChaosTeam.TeamA) &&
+                   HasCompleteRoleSet(players, ChaosTeam.TeamB);
+        }
+
+        private static bool HasCompleteRoleSet(
+            List<NetworkPlayerRoleState> players,
+            ChaosTeam targetTeam)
+        {
+            bool hasHead = false;
+            bool hasBody = false;
+            bool hasLegs = false;
+            int playerCount = 0;
+
+            foreach (NetworkPlayerRoleState player in players)
+            {
+                if (player.Team != targetTeam)
+                    continue;
+
+                playerCount++;
+
+                switch (player.Role)
+                {
+                    case PlayerRole.Head:
+                        if (hasHead)
+                            return false;
+                        hasHead = true;
+                        break;
+
+                    case PlayerRole.Body:
+                        if (hasBody)
+                            return false;
+                        hasBody = true;
+                        break;
+
+                    case PlayerRole.Legs:
+                        if (hasLegs)
+                            return false;
+                        hasLegs = true;
+                        break;
+
+                    default:
+                        return false;
+                }
+            }
+
+            return playerCount == TeamCapacity &&
+                   hasHead &&
+                   hasBody &&
+                   hasLegs;
         }
 
         private static string TeamName(ChaosTeam team)

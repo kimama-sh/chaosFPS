@@ -1,5 +1,7 @@
-﻿using Mirror;
+﻿using ChaosFPS.Networking;
+using Mirror;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 [DisallowMultipleComponent]
 [AddComponentMenu("ChaosFPS/Testing/Offline Round Flow Test")]
@@ -22,6 +24,22 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
     [Header("Display")]
     [SerializeField] private bool showOverlay = true;
 
+    [SerializeField] private bool soloMapTest;
+
+    private void Start()
+    {
+        if (!soloMapTest || !IsOffline)
+            return;
+
+        GameObject root = GameObject.Find("PlayerRoot");
+        var rounds = ChaosFPS.Networking.MatchRoundController.Instance;
+        if (root == null || !root.TryGetComponent(out LegMovement player) ||
+            rounds == null || !rounds.TryStartSoloMap(player))
+        {
+            Debug.LogError("[Solo Map Test] Could not find a safe spawn or the scene references.", this);
+        }
+    }
+
     private TestState state = TestState.Ready;
 
     private int roundNumber;
@@ -32,6 +50,12 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
 
     private float phaseEndsAt;
     private bool hasCompletedMatch;
+    private bool loadResultScenePending;
+
+    public static bool HasOfflineMatchResult { get; private set; }
+    public static int OfflineMatchWinner { get; private set; }
+    public static int OfflineTeamAWins { get; private set; }
+    public static int OfflineTeamBWins { get; private set; }
 
     private GUIStyle titleStyle;
     private GUIStyle bodyStyle;
@@ -44,8 +68,8 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
 
     private void Update()
     {
-        // 온라인 호스트/클라이언트 실행 중에는 테스트 상태를 초기화하고
-        // 아무런 라운드 진행도 하지 않는다.
+        // 온라인 호스트/클라이언트 실행 중에는 오프라인 테스트를 초기화하고
+        // 테스트 라운드 진행을 중단한다.
         if (!IsOffline)
         {
             ResetTestState();
@@ -68,6 +92,13 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
                 break;
 
             case TestState.MatchResult:
+                if (loadResultScenePending)
+                {
+                    loadResultScenePending = false;
+                    SceneManager.LoadScene(MatchSceneNames.Result);
+                    return;
+                }
+
                 if (Time.unscaledTime >= phaseEndsAt)
                 {
                     state = TestState.Ready;
@@ -79,7 +110,7 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!showOverlay || !IsOffline)
+        if (!showOverlay || !IsOffline || soloMapTest)
             return;
 
         EnsureStyles();
@@ -241,7 +272,7 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
         );
 
         GUILayout.Label(
-            $"테스트 대기 상태로 돌아가기까지 {secondsLeft}초",
+            $"결과 화면으로 이동하기까지 {secondsLeft}초",
             bodyStyle
         );
     }
@@ -251,12 +282,15 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
         if (!IsOffline)
             return;
 
+        ClearOfflineMatchResult();
+
         teamAWins = 0;
         teamBWins = 0;
         roundNumber = 1;
         lastRoundWinner = 0;
         matchWinner = 0;
         hasCompletedMatch = false;
+        loadResultScenePending = false;
 
         BeginRound();
     }
@@ -299,9 +333,17 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
             state = TestState.MatchResult;
             phaseEndsAt = Time.unscaledTime + MatchResultSeconds;
 
+            HasOfflineMatchResult = true;
+            OfflineMatchWinner = matchWinner;
+            OfflineTeamAWins = teamAWins;
+            OfflineTeamBWins = teamBWins;
+
+            loadResultScenePending = true;
+
             Debug.Log(
                 $"[OfflineRoundFlowTest] Match winner: " +
-                $"Team {TeamName(matchWinner)}."
+                $"Team {TeamName(matchWinner)}. " +
+                "Loading MatchResultScene."
             );
         }
         else
@@ -321,6 +363,17 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
         matchWinner = 0;
         phaseEndsAt = 0f;
         hasCompletedMatch = false;
+        loadResultScenePending = false;
+
+        ClearOfflineMatchResult();
+    }
+
+    private static void ClearOfflineMatchResult()
+    {
+        HasOfflineMatchResult = false;
+        OfflineMatchWinner = 0;
+        OfflineTeamAWins = 0;
+        OfflineTeamBWins = 0;
     }
 
     private void EnsureStyles()
