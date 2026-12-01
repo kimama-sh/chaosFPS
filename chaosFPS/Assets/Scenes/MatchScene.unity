@@ -27957,6 +27957,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: c3130526265bd9e499b1aa6925da7d7b, type: 3}
   m_PrefabInstance: {fileID: 1148207833}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1148671633
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1148671634}
+  m_Layer: 0
+  m_Name: RaderTestPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1148671634
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1148671633}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -14.18, y: 0, z: 21.31}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1148794959
 GameObject:
   m_ObjectHideFlags: 0
@@ -41786,6 +41817,8 @@ MonoBehaviour:
   playerIcon: {fileID: 4300001540}
   radius: 140
   secondsPerTurn: 4
+  radarTestPoint: {fileID: 1148671634}
+  testFootprintSprite: {fileID: 21300000, guid: fdcbadb992f38a348b2bacb1571529a0, type: 3}
 --- !u!114 &1728299655
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -53008,6 +53041,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mirrorX: 1
+  requestedWebcamFps: 30
 --- !u!1 &4300001575
 GameObject:
   m_ObjectHideFlags: 0
@@ -53344,3 +53378,4 @@ SceneRoots:
   - {fileID: 1796182877}
   - {fileID: 1347996848}
   - {fileID: 1131612581}
+  - {fileID: 1148671634}
