@@ -1,0 +1,119 @@
+using nickmaltbie.MinimapTools.Icon;
+using nickmaltbie.MinimapTools.Minimap.Simple;
+using UnityEngine;
+using UnityEngine.UI;
+
+[RequireComponent(typeof(Image))]
+public sealed class MinimapRadarSweep : MonoBehaviour
+{
+    [SerializeField] private SimpleStaticMinimap minimap;
+    [SerializeField] private AbstractSpriteIcon playerIcon;
+    [SerializeField, Min(1f)] private float radius = 140f;
+    [SerializeField, Min(0.1f)] private float secondsPerTurn = 3f;
+
+    private RectTransform radar;
+    private RectTransform mapBackground;
+    private Texture2D texture;
+    private Sprite sprite;
+    private int tweenId = -1;
+
+    private void Start()
+    {
+        if (minimap == null || playerIcon == null)
+            return;
+
+        mapBackground = minimap.transform.Find("Background") as RectTransform;
+        if (mapBackground == null)
+            return;
+
+        Image image = GetComponent<Image>();
+        radar = image.rectTransform;
+        radar.SetAsLastSibling();
+        radar.anchorMin = radar.anchorMax = new Vector2(0.5f, 0.5f);
+        radar.pivot = new Vector2(0.5f, 0.5f);
+        radar.sizeDelta = Vector2.one * (radius * 2f);
+
+        const int size = 256;
+        texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        texture.wrapMode = TextureWrapMode.Clamp;
+
+        var pixels = new Color32[size * size];
+        float half = size * 0.5f;
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x + 0.5f - half;
+                float dy = y + 0.5f - half;
+                float angle = Mathf.Repeat(
+                    Mathf.Atan2(-dx, dy) * Mathf.Rad2Deg, 360f);
+
+                if (dx * dx + dy * dy >= half * half || angle > 42f)
+                    continue;
+
+                float distance = Mathf.Sqrt(dx * dx + dy * dy) / half;
+                float scanLine = 0.75f * Mathf.Exp(-angle / 1.4f);
+                float trail = 0.18f * Mathf.Pow(1f - angle / 42f, 2f);
+                float edgeFade = 1f - Mathf.SmoothStep(
+                    0f, 1f, Mathf.InverseLerp(0.76f, 1f, distance));
+
+                byte alpha = (byte)Mathf.RoundToInt(
+                    255f * (scanLine + trail) * edgeFade);
+                pixels[y * size + x] = new Color32(120, 228, 172, alpha);
+            }
+        }
+
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        sprite = Sprite.Create(
+            texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+
+        image.sprite = sprite;
+        image.color = Color.white;
+        image.raycastTarget = false;
+
+        LateUpdate();
+        StartSweep();
+    }
+
+    private void OnEnable()
+    {
+        if (radar != null)
+            StartSweep();
+    }
+
+    private void OnDisable()
+    {
+        if (tweenId == -1)
+            return;
+
+        LeanTween.cancel(tweenId);
+        tweenId = -1;
+    }
+
+    private void OnDestroy()
+    {
+        Destroy(sprite);
+        Destroy(texture);
+    }
+
+    private void LateUpdate()
+    {
+        if (radar == null || mapBackground == null || playerIcon == null)
+            return;
+
+        Vector2 uv = minimap.GetMinimapPosition(playerIcon.GetWorldSpace());
+        Rect bounds = mapBackground.rect;
+        Vector2 point = bounds.min + Vector2.Scale(uv, bounds.size);
+        radar.position = mapBackground.TransformPoint(point);
+    }
+
+    private void StartSweep()
+    {
+        tweenId = LeanTween.value(gameObject, angle =>
+        {
+            radar.localRotation = Quaternion.Euler(0f, 0f, angle);
+        }, 0f, -360f, secondsPerTurn).setEaseLinear().setLoopClamp().id;
+    }
+}
