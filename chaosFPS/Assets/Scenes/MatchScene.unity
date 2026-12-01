@@ -13577,7 +13577,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 586290798}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 066645767f9fff3448c526c5546e68dc, type: 3}
   m_Name: 
@@ -52916,6 +52916,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mirrorX: 1
+  requestedWebcamFps: 30
+  logCaptureStats: 0
 --- !u!1 &4300001575
 GameObject:
   m_ObjectHideFlags: 0

@@ -5,6 +5,8 @@ using Mediapipe.Tasks.Core;
 using Mediapipe.Tasks.Vision.Core;
 using Mediapipe.Tasks.Vision.HandLandmarker;
 using UnityEngine;
+using UnityEngine.Rendering;
+using Unity.Profiling;
 
 public sealed class BodyHandInput : MonoBehaviour
 {
@@ -13,14 +15,21 @@ public sealed class BodyHandInput : MonoBehaviour
 
     [SerializeField] private bool mirrorX = true;
     [SerializeField, Range(15, 60)] private int requestedWebcamFps = 30;
+    [SerializeField] private bool logCaptureStats;
 
     private static readonly Mediapipe.ImageFrame.Deleter ReleasePixels = FreePixels;
     private readonly object resultLock = new object();
 
     private WebCamTexture webcam;
-    private Texture2D frame;
-    private Color32[] pixels;
-    private Color32[] flippedPixels;
+    private RenderTexture captureTexture;
+    private AsyncGPUReadbackRequest readbackRequest;
+    private bool readbackPending;
+    private bool stopping;
+    private long captureTimestamp;
+
+    private static readonly ProfilerMarker CaptureMarker = new ProfilerMarker("BodyHand.CaptureGPU");
+    private static readonly ProfilerMarker ReadbackMarker = new ProfilerMarker("BodyHand.ReadbackReady");
+    private static readonly ProfilerMarker SubmitMarker = new ProfilerMarker("BodyHand.SubmitAsync");
     private byte[] frameBytes;
     private HandLandmarker landmarker;
 
@@ -52,12 +61,12 @@ public sealed class BodyHandInput : MonoBehaviour
 
         bool awaitingResult = lastSentTimestamp > lastReadTimestamp &&
                               nowMs - lastSentTimestamp < TrackingTimeout * 1000f;
-        if (!awaitingResult && webcam.didUpdateThisFrame &&
+        if (!awaitingResult && !readbackPending && webcam.didUpdateThisFrame &&
             webcam.width > 16 && webcam.height > 16)
         {
             try
             {
-                SendFrame(nowMs);
+                BeginFrameReadback(nowMs);
             }
             catch (Exception error)
             {
@@ -68,7 +77,8 @@ public sealed class BodyHandInput : MonoBehaviour
             }
         }
 
-        LogCaptureStats();
+        if (logCaptureStats)
+            LogCaptureStats();
 
         if (now - lastSeen > TrackingTimeout)
             return false;
@@ -125,34 +135,78 @@ public sealed class BodyHandInput : MonoBehaviour
         }
     }
 
-    private void SendFrame(long nowMs)
+    private void BeginFrameReadback(long nowMs)
     {
-        int width = webcam.width;
-        int height = webcam.height;
-        if (frame == null || frame.width != width || frame.height != height)
+        using (CaptureMarker.Auto())
         {
-            if (frame != null)
-                Destroy(frame);
+            const int width = 320;
+            const int height = 240;
+            if (captureTexture == null)
+            {
+                captureTexture = new RenderTexture(
+                    width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+                captureTexture.name = "Body Hand Capture";
+                captureTexture.Create();
+                frameBytes = new byte[width * height * BytesPerPixel];
+            }
 
-            frame = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            pixels = new Color32[width * height];
-            flippedPixels = new Color32[pixels.Length];
-            frameBytes = new byte[pixels.Length * BytesPerPixel];
+            RenderTexture previous = RenderTexture.active;
+            try
+            {
+                bool flipVertically = !webcam.videoVerticallyMirrored;
+                Vector2 scale = new Vector2(1f, flipVertically ? -1f : 1f);
+                Vector2 offset = new Vector2(0f, flipVertically ? 1f : 0f);
+                Graphics.Blit(webcam, captureTexture, scale, offset);
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+            }
+
+            captureTimestamp = Math.Max(lastSentTimestamp + 1, nowMs);
+            readbackPending = true;
+            try
+            {
+                readbackRequest = AsyncGPUReadback.Request(
+                    captureTexture, 0, TextureFormat.RGBA32, OnFrameReadback);
+            }
+            catch
+            {
+                readbackPending = false;
+                throw;
+            }
         }
+    }
 
-        webcam.GetPixels32(pixels);
-        Color32[] input = pixels;
-        if (!webcam.videoVerticallyMirrored)
+    private void OnFrameReadback(AsyncGPUReadbackRequest request)
+    {
+        readbackPending = false;
+        if (stopping || landmarker == null)
+            return;
+
+        try
         {
-            for (int row = 0; row < height; row++)
-                Array.Copy(pixels, row * width, flippedPixels, (height - 1 - row) * width, width);
+            using (ReadbackMarker.Auto())
+            {
+                if (request.hasError)
+                    throw new InvalidOperationException("GPU webcam readback failed.");
 
-            input = flippedPixels;
+                // Read only completed requests. No GPU wait is performed during gameplay.
+                request.GetData<byte>().CopyTo(frameBytes);
+                SendFrame(captureTimestamp, captureTexture.width, captureTexture.height);
+            }
         }
+        catch (Exception error)
+        {
+            StopTracking();
+            startFailed = true;
+            Debug.LogWarning($"[BodyHand] Async readback failed: {error.Message}", this);
+        }
+    }
 
-        frame.SetPixels32(input);
-        frame.GetRawTextureData<byte>().CopyTo(frameBytes);
-
+    private void SendFrame(long timestamp, int width, int height)
+    {
+        using var submission = SubmitMarker.Auto();
         // The native Image owns its pixel buffer after construction.
         // It can outlive this Unity frame, so it cannot borrow the texture memory.
         IntPtr nativePixels = Marshal.AllocHGlobal(frameBytes.Length);
@@ -172,7 +226,7 @@ public sealed class BodyHandInput : MonoBehaviour
 
         using (image)
         {
-            lastSentTimestamp = Math.Max(lastSentTimestamp + 1, nowMs);
+            lastSentTimestamp = timestamp;
             landmarker.DetectAsync(image, lastSentTimestamp);
         }
 
@@ -212,6 +266,14 @@ public sealed class BodyHandInput : MonoBehaviour
         if (startFailed)
             return false;
 
+        if (!SystemInfo.supportsAsyncGPUReadback)
+        {
+            startFailed = true;
+            Debug.LogWarning("[BodyHand] This graphics device does not support asynchronous GPU readback.", this);
+            return false;
+        }
+
+        stopping = false;
         string model = Path.Combine(Application.streamingAssetsPath, "hand_landmarker.task");
         var devices = WebCamTexture.devices;
         if (!File.Exists(model) || devices.Length == 0)
@@ -227,7 +289,7 @@ public sealed class BodyHandInput : MonoBehaviour
                 new BaseOptions(modelAssetPath: model),
                 RunningMode.LIVE_STREAM,
                 resultCallback: OnHandResult));
-            webcam = new WebCamTexture(devices[0].name, 640, 480, requestedWebcamFps);
+            webcam = new WebCamTexture(devices[0].name, 320, 240, requestedWebcamFps);
             webcam.Play();
 
             sampleStartedAt = Time.realtimeSinceStartupAsDouble;
@@ -247,6 +309,15 @@ public sealed class BodyHandInput : MonoBehaviour
 
     public void StopTracking()
     {
+        stopping = true;
+        // Finish this object's outstanding GPU copy before releasing its render texture.
+        // This wait runs only when closing tracking.
+        if (readbackPending)
+        {
+            readbackRequest.WaitForCompletion();
+            readbackPending = false;
+        }
+
         if (webcam != null)
         {
             webcam.Stop();
@@ -262,11 +333,12 @@ public sealed class BodyHandInput : MonoBehaviour
         finally
         {
             landmarker = null;
-            if (frame != null)
-                Destroy(frame);
-            frame = null;
-            pixels = null;
-            flippedPixels = null;
+            if (captureTexture != null)
+            {
+                captureTexture.Release();
+                Destroy(captureTexture);
+                captureTexture = null;
+            }
             frameBytes = null;
 
             lock (resultLock)
