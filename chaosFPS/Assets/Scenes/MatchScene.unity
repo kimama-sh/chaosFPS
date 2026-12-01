@@ -53008,6 +53008,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mirrorX: 1
+  requestedWebcamFps: 30
 --- !u!1 &4300001575
 GameObject:
   m_ObjectHideFlags: 0
