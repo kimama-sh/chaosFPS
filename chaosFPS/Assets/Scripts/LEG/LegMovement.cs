@@ -4,6 +4,8 @@ using UnityEngine;
 [RequireComponent(typeof(CharacterController))]
 public class LegMovement : MonoBehaviour
 {
+    [SerializeField] private RoundTerrainLayout roundTerrain;
+
     [Header("Input Source")]
     public LegInputSource inputSource;
 
@@ -21,6 +23,8 @@ public class LegMovement : MonoBehaviour
 
     [Header("Terrain Settings")]
     public float TerrainSpeedMultiplier = 1f;
+    public bool IsOnIce { get; set; }
+    private Vector3 iceVelocity;
 
     private CharacterController controller;
 
@@ -121,6 +125,13 @@ public class LegMovement : MonoBehaviour
         LegInputData input,
         float deltaTime)
     {
+        if (roundTerrain != null)
+        {
+            RoundTerrainType terrain = roundTerrain.GetTerrainAtPosition(transform.position);
+            TerrainSpeedMultiplier = terrain == RoundTerrainType.Mud ? 0.6f : 1f;
+            IsOnIce = terrain == RoundTerrainType.Ice;
+        }
+
         MoveAmount = input.move.magnitude;
 
         bool wantsToMove = MoveAmount > 0.01f;
@@ -164,8 +175,21 @@ public class LegMovement : MonoBehaviour
 
         verticalVelocity += gravity * deltaTime;
 
-        Vector3 velocity =
-            moveDirection * speed;
+
+        Vector3 velocity = moveDirection * speed;
+
+        if (IsOnIce)
+        {
+            iceVelocity = wantsToMove
+                ? velocity
+                : Vector3.MoveTowards(iceVelocity, Vector3.zero, 5f * deltaTime);
+
+            velocity = iceVelocity;
+        }
+        else
+        {
+            iceVelocity = Vector3.zero;
+        }
 
         velocity.y = verticalVelocity;
 
@@ -189,6 +213,9 @@ public class LegMovement : MonoBehaviour
             transform.position - previousPosition;
 
         actualMovement.y = 0f;
+
+        if (IsOnIce && deltaTime > 0f)
+            iceVelocity = actualMovement / deltaTime;
 
         CurrentSpeed = actualMovement.magnitude
             / Mathf.Max(deltaTime, 0.0001f);
