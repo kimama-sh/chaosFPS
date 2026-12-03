@@ -5,7 +5,8 @@ public enum RoundTerrainType
 {
     Normal,
     Mud,
-    Ice
+    Ice,
+    Sand
 }
 
 public sealed class RoundTerrainLayout : MonoBehaviour
@@ -13,6 +14,7 @@ public sealed class RoundTerrainLayout : MonoBehaviour
     [SerializeField] private MapZoneMapData mapData;
     [SerializeField] private Material mudMaterial;
     [SerializeField] private Material iceMaterial;
+    [SerializeField] private Material sandMaterial;
 
     private readonly Dictionary<MapZoneId, RoundTerrainType> terrainByZone = new();
 
@@ -32,7 +34,7 @@ public sealed class RoundTerrainLayout : MonoBehaviour
         terrainByZone.Clear();
 
         foreach (MapZoneId zone in MapZoneDefinition.AllZones)
-            terrainByZone[zone] = (RoundTerrainType)random.Next(3);
+            terrainByZone[zone] = (RoundTerrainType)random.Next(4);
 
         RefreshTerrainVisuals();
     }
@@ -84,9 +86,13 @@ public sealed class RoundTerrainLayout : MonoBehaviour
             if (terrain == RoundTerrainType.Normal)
                 continue;
 
-            Material material = terrain == RoundTerrainType.Mud
-                ? mudMaterial
-                : iceMaterial;
+            Material material = terrain switch
+            {
+                RoundTerrainType.Mud => mudMaterial,
+                RoundTerrainType.Ice => iceMaterial,
+                RoundTerrainType.Sand => sandMaterial,
+                _ => null
+            };
 
             if (material == null)
                 continue;

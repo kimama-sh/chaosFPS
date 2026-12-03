@@ -34334,6 +34334,7 @@ MonoBehaviour:
   mapData: {fileID: 683191479}
   mudMaterial: {fileID: 2100000, guid: 5bc92137453641c499698b3837f80278, type: 2}
   iceMaterial: {fileID: 2100000, guid: de0999d1f6fceda4383392c13e68cbaa, type: 2}
+  sandMaterial: {fileID: 2100000, guid: 5ca366e837c8a9740ae94d2eea561036, type: 2}
 --- !u!4 &1393204893
 Transform:
   m_ObjectHideFlags: 0

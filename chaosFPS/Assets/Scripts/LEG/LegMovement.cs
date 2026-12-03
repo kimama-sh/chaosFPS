@@ -125,19 +125,23 @@ public class LegMovement : MonoBehaviour
         LegInputData input,
         float deltaTime)
     {
+        bool isOnSand = false;
+
         if (roundTerrain != null)
         {
-            RoundTerrainType terrain = roundTerrain.GetTerrainAtPosition(transform.position);
+            RoundTerrainType terrain =
+                roundTerrain.GetTerrainAtPosition(transform.position);
+
             TerrainSpeedMultiplier = terrain == RoundTerrainType.Mud ? 0.6f : 1f;
             IsOnIce = terrain == RoundTerrainType.Ice;
+            isOnSand = terrain == RoundTerrainType.Sand;
         }
 
         MoveAmount = input.move.magnitude;
 
         bool wantsToMove = MoveAmount > 0.01f;
+        bool wantsToRun = wantsToMove && input.sprint && !isOnSand;
 
-        bool wantsToRun =
-            wantsToMove && input.sprint;
 
         float speed = wantsToRun
             ? runSpeed
