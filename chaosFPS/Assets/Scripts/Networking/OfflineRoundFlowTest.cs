@@ -7,6 +7,8 @@ using UnityEngine.SceneManagement;
 [AddComponentMenu("ChaosFPS/Testing/Offline Round Flow Test")]
 public sealed class OfflineRoundFlowTest : MonoBehaviour
 {
+    [SerializeField] private RoundTerrainLayout roundTerrain;
+
     private const int WinsToWinMatch = 2;
     private const float RoundDurationSeconds = 60f;
     private const float IntermissionSeconds = 10f;
@@ -110,7 +112,7 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!showOverlay || !IsOffline || soloMapTest)
+        if (!showOverlay || !IsOffline)
             return;
 
         EnsureStyles();
@@ -297,6 +299,8 @@ public sealed class OfflineRoundFlowTest : MonoBehaviour
 
     private void BeginRound()
     {
+        roundTerrain?.RandomizeForOfflineRound();
+
         state = TestState.RoundActive;
         phaseEndsAt = Time.unscaledTime + RoundDurationSeconds;
 

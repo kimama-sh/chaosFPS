@@ -1,4 +1,4 @@
-using Mirror;
+﻿using Mirror;
 using UnityEngine;
 using ChaosFPS.Body;
 
@@ -202,6 +202,12 @@ namespace ChaosFPS.Networking
             }
             if (bodyAim != null)
                 bodyAim.AlignToBody();
+            if (TryGetComponent<TeamShotgunState>(out var shotgun))
+                shotgun.ServerResetWeapon();
+            if (TryGetComponent<TeamGrenadeState>(out var grenades))
+                grenades.ServerResetGrenades();
+            if (TryGetComponent<TeamMudState>(out var mud))
+                mud.ServerResetMud();
         }
 
         private void OnSynchronizedHeadYawChanged(float previous, float current)

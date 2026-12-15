@@ -10,6 +10,8 @@ public sealed class MinimapRadarSweep : MonoBehaviour
     [SerializeField] private AbstractSpriteIcon playerIcon;
     [SerializeField, Min(1f)] private float radius = 140f;
     [SerializeField, Min(0.1f)] private float secondsPerTurn = 3f;
+    [SerializeField] private Transform radarTestPoint;
+    [SerializeField] private Sprite testFootprintSprite;
 
     private RectTransform radar;
     private RectTransform mapBackground;
@@ -113,7 +115,57 @@ public sealed class MinimapRadarSweep : MonoBehaviour
     {
         tweenId = LeanTween.value(gameObject, angle =>
         {
+            if (radarTestPoint != null)
+            {
+                Vector2 uv = minimap.GetMinimapPosition(radarTestPoint.position);
+
+                Rect mapRect = mapBackground.rect;
+                Vector2 mapPoint = mapRect.min + Vector2.Scale(uv, mapRect.size);
+                Vector3 worldPoint = mapBackground.TransformPoint(mapPoint);
+
+                Vector2 offset = radar.InverseTransformPoint(worldPoint);
+
+                float angleToPoint = Mathf.Repeat(
+                    Mathf.Atan2(offset.x, offset.y) * Mathf.Rad2Deg, 360f);
+
+                float sweptAngle = Mathf.Repeat(
+                    radar.localEulerAngles.z - angle, 360f);
+
+                if (offset.sqrMagnitude > 0.01f &&
+                    offset.sqrMagnitude <= radius * radius &&
+                    angleToPoint > 0f &&
+                    angleToPoint <= sweptAngle)
+                {
+                    ShowTestFootprint(mapPoint);
+                }
+            }
             radar.localRotation = Quaternion.Euler(0f, 0f, angle);
         }, 0f, -360f, secondsPerTurn).setEaseLinear().setLoopClamp().id;
+    }
+
+    private void ShowTestFootprint(Vector2 mapPoint)
+    {
+        if (testFootprintSprite == null)
+            return;
+
+        var marker = new GameObject("Test Footprint", typeof(Image));
+        var image = marker.GetComponent<Image>();
+        var rect = image.rectTransform;
+
+        rect.SetParent(mapBackground, false);
+        rect.anchorMin = rect.anchorMax = mapBackground.pivot;
+        rect.anchoredPosition = mapPoint;
+        rect.sizeDelta = new Vector2(20f, 20f);
+
+        image.sprite = testFootprintSprite;
+        image.color = new Color32(255, 218, 110, 255);
+        image.raycastTarget = false;
+
+        LeanTween.value(marker, alpha =>
+        {
+            Color tint = image.color;
+            tint.a = alpha;
+            image.color = tint;
+        }, 1f, 0f, 1.5f).setOnComplete(() => Destroy(marker));
     }
 }

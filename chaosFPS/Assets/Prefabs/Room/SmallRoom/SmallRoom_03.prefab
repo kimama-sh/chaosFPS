@@ -665,6 +665,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1258817837024682444}
   - component: {fileID: 8935012477989682363}
+  - component: {fileID: 321313873460453654}
+  - component: {fileID: 6298417929980902014}
   m_Layer: 0
   m_Name: Room_portal
   m_TagString: Untagged
@@ -710,6 +712,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.5458927, y: 0.4776678, z: 1.5649166}
   m_Center: {x: -0.0043268204, y: 0.22874576, z: 0.029925346}
+--- !u!114 &321313873460453654
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4850521984798184116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e656284690b841f41af125dee5069c07, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sprite: {fileID: 21300000, guid: d8c253c83f7981646a143f0fdeafde06, type: 3}
+  rotateIcon: 0
+  pixelSize: {x: 18, y: 18}
+--- !u!114 &6298417929980902014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4850521984798184116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4fe4da7270093b46acda2709527c022, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &5032905516372673474
 GameObject:
   m_ObjectHideFlags: 0
