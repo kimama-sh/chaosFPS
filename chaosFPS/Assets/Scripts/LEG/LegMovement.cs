@@ -296,6 +296,7 @@ public class LegMovement : MonoBehaviour
 
         verticalVelocity = 0f;
         sandMoveTime = 0f;
+        iceVelocity = Vector3.zero;
         CurrentSpeed = 0f;
         MoveAmount = 0f;
 

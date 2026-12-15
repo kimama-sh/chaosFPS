@@ -10,7 +10,10 @@ public sealed class MinimapRadarSweep : MonoBehaviour
     [SerializeField] private AbstractSpriteIcon playerIcon;
     [SerializeField, Min(1f)] private float radius = 140f;
     [SerializeField, Min(0.1f)] private float secondsPerTurn = 3f;
-    [SerializeField] private Transform radarTestPoint;
+    [Header("Footprint Detection")]
+    [SerializeField] private FootstepHistory ownFootprints;
+    [SerializeField] private FootstepHistory enemyFootprints;
+    [SerializeField] private bool showOwnFootprintsForTest = true;
     [SerializeField] private Sprite testFootprintSprite;
 
     private RectTransform radar;
@@ -115,32 +118,63 @@ public sealed class MinimapRadarSweep : MonoBehaviour
     {
         tweenId = LeanTween.value(gameObject, angle =>
         {
-            if (radarTestPoint != null)
+            FootstepHistory source = showOwnFootprintsForTest
+                ? ownFootprints
+                : enemyFootprints;
+
+            if (source != null)
             {
-                Vector2 uv = minimap.GetMinimapPosition(radarTestPoint.position);
-
-                Rect mapRect = mapBackground.rect;
-                Vector2 mapPoint = mapRect.min + Vector2.Scale(uv, mapRect.size);
-                Vector3 worldPoint = mapBackground.TransformPoint(mapPoint);
-
-                Vector2 offset = radar.InverseTransformPoint(worldPoint);
-
-                float angleToPoint = Mathf.Repeat(
-                    Mathf.Atan2(offset.x, offset.y) * Mathf.Rad2Deg, 360f);
-
-                float sweptAngle = Mathf.Repeat(
-                    radar.localEulerAngles.z - angle, 360f);
-
-                if (offset.sqrMagnitude > 0.01f &&
-                    offset.sqrMagnitude <= radius * radius &&
-                    angleToPoint > 0f &&
-                    angleToPoint <= sweptAngle)
+                for (int i = source.Footprints.Count - 1; i >= 0; i--)
                 {
-                    ShowTestFootprint(mapPoint);
+                    Vector3 position =
+                        source.Footprints[i].position;
+
+                    Vector2 uv =
+                        minimap.GetMinimapPosition(position);
+
+                    Rect mapRect = mapBackground.rect;
+
+                    Vector2 mapPoint =
+                        mapRect.min +
+                        Vector2.Scale(uv, mapRect.size);
+
+                    Vector3 worldPoint =
+                        mapBackground.TransformPoint(mapPoint);
+
+                    Vector2 offset =
+                        radar.InverseTransformPoint(worldPoint);
+
+                    float angleToPoint = Mathf.Repeat(
+                        Mathf.Atan2(offset.x, offset.y)
+                        * Mathf.Rad2Deg,
+                        360f
+                    );
+
+                    float sweptAngle = Mathf.Repeat(
+                        radar.localEulerAngles.z - angle,
+                        360f
+                    );
+
+                    // 레이더 범위 및 탐지 각도 확인
+                    if (offset.sqrMagnitude > 0.01f &&
+                        offset.sqrMagnitude <= radius * radius &&
+                        angleToPoint <= sweptAngle)
+                    {
+                        ShowTestFootprint(mapPoint);
+
+                        // 이미 탐지된 발자국 제거
+                        source.ConsumeAt(i);
+                    }
                 }
             }
-            radar.localRotation = Quaternion.Euler(0f, 0f, angle);
-        }, 0f, -360f, secondsPerTurn).setEaseLinear().setLoopClamp().id;
+
+            radar.localRotation =
+                Quaternion.Euler(0f, 0f, angle);
+
+        }, 0f, -360f, secondsPerTurn)
+        .setEaseLinear()
+        .setLoopClamp()
+        .id;
     }
 
     private void ShowTestFootprint(Vector2 mapPoint)
@@ -155,7 +189,7 @@ public sealed class MinimapRadarSweep : MonoBehaviour
         rect.SetParent(mapBackground, false);
         rect.anchorMin = rect.anchorMax = mapBackground.pivot;
         rect.anchoredPosition = mapPoint;
-        rect.sizeDelta = new Vector2(20f, 20f);
+        rect.sizeDelta = new Vector2(18f, 18f);
 
         image.sprite = testFootprintSprite;
         image.color = new Color32(255, 218, 110, 255);
