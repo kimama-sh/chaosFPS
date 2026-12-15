@@ -26,6 +26,10 @@ public class LegMovement : MonoBehaviour
     public bool IsOnIce { get; set; }
     private Vector3 iceVelocity;
 
+    [SerializeField] private float sandStartMultiplier = 0.5f;
+    [SerializeField] private float sandAccelerationTime = 0.6f;
+    private float sandMoveTime;
+
     private CharacterController controller;
 
     private bool networkInputDriven;
@@ -112,10 +116,20 @@ public class LegMovement : MonoBehaviour
     {
         RotateLegs(input.turn, deltaTime);
     }
-
     public void RotateLegs(float turn, float deltaTime)
     {
-        legYaw = Mathf.Repeat(legYaw + turn * rotationSpeed * deltaTime, 360f);
+        float rotationMultiplier = 1f;
+
+        if (roundTerrain != null &&
+            roundTerrain.GetTerrainAtPosition(transform.position) == RoundTerrainType.Mud)
+        {
+            rotationMultiplier = 0.5f;
+        }
+
+        legYaw = Mathf.Repeat(
+            legYaw + turn * rotationSpeed * rotationMultiplier * deltaTime,
+            360f
+        );
 
         if (characterModel != null)
         {
@@ -151,6 +165,26 @@ public class LegMovement : MonoBehaviour
 
         float effectiveTerrainMultiplier = MudZone.GetEffectiveMultiplier(this, TerrainSpeedMultiplier);
         speed *= effectiveTerrainMultiplier;
+        if (isOnSand && wantsToMove)
+        {
+            float progress = Mathf.Clamp01(
+                sandMoveTime / Mathf.Max(sandAccelerationTime, 0.01f)
+            );
+
+            float sandMultiplier = Mathf.Lerp(
+                sandStartMultiplier,
+                1f,
+                progress
+            );
+
+            speed *= sandMultiplier;
+
+            sandMoveTime += deltaTime;
+        }
+        else
+        {
+            sandMoveTime = 0f;
+        }
 
         Quaternion legRotation =
             Quaternion.Euler(0f, legYaw, 0f);
@@ -261,6 +295,7 @@ public class LegMovement : MonoBehaviour
         }
 
         verticalVelocity = 0f;
+        sandMoveTime = 0f;
         CurrentSpeed = 0f;
         MoveAmount = 0f;
 
