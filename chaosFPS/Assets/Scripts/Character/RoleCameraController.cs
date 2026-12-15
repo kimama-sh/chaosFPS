@@ -261,30 +261,16 @@ public class RoleCameraController : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!teamBodyViewActive)
-            return;
-
+        if (!teamBodyViewActive) return;
         MapBodyControls.DrawAimReticle(teamBodyAim);
 
         var localPlayer = NetworkClient.localPlayer;
-
         if (localPlayer == null ||
-            !localPlayer.TryGetComponent<NetworkPlayerRoleState>(
-                out var player) ||
-            player.Role != PlayerRole.Body ||
-            !player.IsMatchStarted)
-        {
-            return;
-        }
+            !localPlayer.TryGetComponent<NetworkPlayerRoleState>(out var player) ||
+            player.Role != PlayerRole.Body || !player.IsMatchStarted) return;
 
-        var character =
-            TeamCharacterNetworkController.FindClientTeam(player.Team);
-
-        if (character == null ||
-            !character.TryGetComponent<TeamShotgunState>(out var weapon))
-        {
-            return;
-        }
+        var character = TeamCharacterNetworkController.FindClientTeam(player.Team);
+        if (character == null) return;
 
         if (ammoTitleStyle == null)
         {
@@ -292,50 +278,88 @@ public class RoleCameraController : MonoBehaviour
             ammoTitleStyle.fontSize = 34;
             ammoTitleStyle.fontStyle = FontStyle.Bold;
             ammoTitleStyle.normal.textColor = Color.white;
-
             ammoStatusStyle = new GUIStyle(GUI.skin.label);
             ammoStatusStyle.fontSize = 22;
-            ammoStatusStyle.normal.textColor =
-                new Color(0.55f, 0.95f, 0.75f);
+            ammoStatusStyle.normal.textColor = new Color(0.55f, 0.95f, 0.75f);
         }
 
+        string title;
         string status;
+        string throwHint = BodyControlModePanel.UsesHand ? "VOICE TO THROW" : "LMB TO THROW";
+        switch (BodyControlModePanel.Selected)
+        {
+            case BodyControlModePanel.Equipment.Gun:
+                if (!character.TryGetComponent<TeamShotgunState>(out var shotgun))
+                {
+                    title = "AMMO  --";
+                    status = "NOT CONFIGURED";
+                    break;
+                }
+                title = $"AMMO  {shotgun.RoundsInMagazine} / {TeamShotgunState.MagazineCapacity}";
+                string reloadHint = BodyControlModePanel.UsesHand ? "FIST TO RELOAD" : "R TO RELOAD";
+                if (character.TryGetComponent<TeamMudState>(out var mud) && mud.IsJammed)
+                    status = "MUZZLE BLOCKED";
+                else if (shotgun.IsReloading)
+                    status = $"RELOADING  {shotgun.ReloadRemaining:0.0}s";
+                else if (shotgun.RoundsInMagazine == 0)
+                    status = "EMPTY - " + reloadHint;
+                else if (shotgun.RoundsInMagazine == TeamShotgunState.MagazineCapacity)
+                    status = "FULL";
+                else
+                    status = reloadHint;
+                break;
+
+            case BodyControlModePanel.Equipment.Grenade:
+                if (character.TryGetComponent<TeamGrenadeState>(out var grenades))
+                {
+                    title = $"GRENADES  {grenades.Remaining} / {TeamGrenadeState.Capacity}";
+                    status = grenades.Remaining == 0 ? "EMPTY" : throwHint;
+                }
+                else
+                {
+                    title = "GRENADES  --";
+                    status = "NOT CONFIGURED";
+                }
+                break;
+
+            case BodyControlModePanel.Equipment.MudBall:
+                if (character.TryGetComponent<TeamMudState>(out var mudStock))
+                {
+                    title = $"MUD BALLS  {mudStock.Remaining} / {TeamMudState.Capacity}";
+                    status = mudStock.Remaining == 0 ? "EMPTY" : throwHint;
+                }
+                else
+                {
+                    title = "MUD BALLS  --";
+                    status = "NOT CONFIGURED";
+                }
+                break;
+
+            case BodyControlModePanel.Equipment.TearGas:
+                title = "TEAR GAS  --";
+                status = "NOT IMPLEMENTED";
+                break;
+
+            default:
+                title = "SCOPE  --";
+                status = "NOT IMPLEMENTED";
+                break;
+        }
 
         if (character.Health == null || character.Health.IsDead)
             status = "UNAVAILABLE";
         else if (!MatchRoundController.LocalRoundActive)
             status = "ROUND PAUSED";
-        else if (weapon.IsReloading)
-            status = $"RELOADING  {weapon.ReloadRemaining:0.0}s";
-        else if (weapon.RoundsInMagazine == 0)
-            status = "EMPTY - R TO RELOAD";
-        else
-            status = "R TO RELOAD";
 
-        float width = Mathf.Min(360f, Screen.width - 32f);
+        float width = Mathf.Min(400f, Screen.width - 32f);
         float left = Screen.width - width - 16f;
         float top = Screen.height - 126f;
-
         Color previousColor = GUI.color;
-
         GUI.color = new Color(0.05f, 0.08f, 0.10f, 0.92f);
-        GUI.DrawTexture(
-            new Rect(left, top, width, 110f),
-            Texture2D.whiteTexture);
-
+        GUI.DrawTexture(new Rect(left, top, width, 110f), Texture2D.whiteTexture);
         GUI.color = Color.white;
-
-        GUI.Label(
-            new Rect(left + 18f, top + 10f, width - 36f, 48f),
-            $"AMMO  {weapon.RoundsInMagazine} / " +
-            $"{TeamShotgunState.MagazineCapacity}",
-            ammoTitleStyle);
-
-        GUI.Label(
-            new Rect(left + 18f, top + 65f, width - 36f, 35f),
-            status,
-            ammoStatusStyle);
-
+        GUI.Label(new Rect(left + 18f, top + 10f, width - 36f, 48f), title, ammoTitleStyle);
+        GUI.Label(new Rect(left + 18f, top + 65f, width - 36f, 35f), status, ammoStatusStyle);
         GUI.color = previousColor;
     }
 }

@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+models/
+*.m4a
+*.wav
+*.tar.bz2

@@ -168,10 +168,12 @@ public sealed class BodyControlModePanel : MonoBehaviour
             {
                 GUI.Box(new Rect(x, 20, 530, 145), GUIContent.none);
                 GUI.Label(new Rect(x + 15, 28, 500, 35), UsesHand ? "HAND + VOICE" : "KEYBOARD + MOUSE", titleStyle);
-                GUI.Label(new Rect(x + 15, 67, 500, 30), "ITEM: " + Selected + "  |  G: " + GrenadeCount() + "  M: " + MudCount(), textStyle);
+                GUI.Label(new Rect(x + 15, 67, 500, 30), "ITEM: " + Selected, textStyle);
                 GUI.Label(new Rect(x + 15, 100, 500, 55),
                     Time.unscaledTime < noticeUntil ? notice :
-                    UsesHand ? "Gesture select / voice use / fist reload" : "U I O P: items (toggle) / R: reload", textStyle);
+                    UsesHand
+                        ? (Selected == Equipment.Gun ? "Gesture select / voice use / fist reload" : "Gesture select / voice use")
+                        : (Selected == Equipment.Gun ? "U I O P: items (toggle) / R: reload" : "U I O P: items / same key: gun"), textStyle);
             }
         }
         finally
