@@ -32,6 +32,7 @@ public class RoleCameraController : MonoBehaviour
     [SerializeField] private GameObject legsHud;
     [SerializeField] private GameObject legsSilhouetteCamera;
     [SerializeField] private BodyHandInput bodyHandInput;
+    private bool reloadGestureLatched;
 
     private bool teamHeadViewActive;
     private Camera previousHeadCamera;
@@ -41,6 +42,8 @@ public class RoleCameraController : MonoBehaviour
     private BodyAim teamBodyAim;
     private Camera previousBodyCamera;
     private ViewRole viewBeforeTeamBody;
+    private GUIStyle ammoTitleStyle;
+    private GUIStyle ammoStatusStyle;
 
     public ViewRole CurrentView => currentView;
 
@@ -70,17 +73,44 @@ public class RoleCameraController : MonoBehaviour
             if (teamBodyAim == null || bodyCamera == null || !Application.isFocused)
                 return;
 
-            if (bodyHandInput != null && bodyHandInput.TryReadAim(out var handAim))
-                teamBodyAim.SetAim(handAim);
-
-            Vector2 mouse = Input.mousePosition;
-            if (Input.GetMouseButtonDown(0) &&
-                bodyCamera.pixelRect.Contains(mouse) &&
-                !NetworkLobbyPanel.BlocksAim(mouse) &&
-                NetworkClient.localPlayer != null &&
-                NetworkClient.localPlayer.TryGetComponent<BodyFireRequest>(out var fireRequest))
+            if (BodyControlModePanel.UsesHand)
             {
-                fireRequest.RequestFire(teamBodyAim.GetAimRay().direction);
+                if (bodyHandInput != null)
+                {
+                    if (bodyHandInput.TryReadAim(out var handAim))
+                        teamBodyAim.SetAim(handAim);
+
+                    var gesture = bodyHandInput.CurrentGesture;
+                    BodyControlModePanel.ReadHandSelection(gesture);
+                    if (gesture != BodyHandInput.HandGesture.None &&
+                        gesture != BodyHandInput.HandGesture.Reload)
+                        reloadGestureLatched = false;
+
+                    if (gesture == BodyHandInput.HandGesture.Reload && !reloadGestureLatched)
+                    {
+                        reloadGestureLatched = true;
+                        var player = NetworkClient.localPlayer;
+                        if (BodyControlModePanel.Selected == BodyControlModePanel.Equipment.Gun &&
+                            player != null && player.TryGetComponent<BodyFireRequest>(out var weapon))
+                        {
+                            weapon.RequestReload();
+                            Debug.Log("[BodyHand] Reload requested", this);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                BodyControlModePanel.ReadItemKeys();
+                Vector2 mouse = Input.mousePosition;
+                if (bodyCamera.pixelRect.Contains(mouse) && !NetworkLobbyPanel.BlocksAim(mouse))
+                {
+                    Vector3 viewport = bodyCamera.ScreenToViewportPoint(mouse);
+                    teamBodyAim.SetAim(new Vector2(viewport.x, viewport.y));
+                    if (Input.GetMouseButtonDown(0) && NetworkClient.localPlayer != null &&
+                        NetworkClient.localPlayer.TryGetComponent<BodyFireRequest>(out var weapon))
+                        BodyControlModePanel.RequestUse(weapon, teamBodyAim);
+                }
             }
 
             return;
@@ -89,6 +119,9 @@ public class RoleCameraController : MonoBehaviour
         if (teamHeadViewActive)
             return;
 
+        if (NetworkClient.active)
+            return;
+            
         if (Input.GetKeyDown(KeyCode.Alpha1))
             SetView(ViewRole.Head);
         else if (Input.GetKeyDown(KeyCode.Alpha2))
@@ -231,7 +264,105 @@ public class RoleCameraController : MonoBehaviour
 
     private void OnGUI()
     {
-        if (teamBodyViewActive)
-            MapBodyControls.DrawAimReticle(teamBodyAim);
+        if (!teamBodyViewActive) return;
+        MapBodyControls.DrawAimReticle(teamBodyAim);
+
+        var localPlayer = NetworkClient.localPlayer;
+        if (localPlayer == null ||
+            !localPlayer.TryGetComponent<NetworkPlayerRoleState>(out var player) ||
+            player.Role != PlayerRole.Body || !player.IsMatchStarted) return;
+
+        var character = TeamCharacterNetworkController.FindClientTeam(player.Team);
+        if (character == null) return;
+
+        if (ammoTitleStyle == null)
+        {
+            ammoTitleStyle = new GUIStyle(GUI.skin.label);
+            ammoTitleStyle.fontSize = 34;
+            ammoTitleStyle.fontStyle = FontStyle.Bold;
+            ammoTitleStyle.normal.textColor = Color.white;
+            ammoStatusStyle = new GUIStyle(GUI.skin.label);
+            ammoStatusStyle.fontSize = 22;
+            ammoStatusStyle.normal.textColor = new Color(0.55f, 0.95f, 0.75f);
+        }
+
+        string title;
+        string status;
+        string throwHint = BodyControlModePanel.UsesHand ? "VOICE TO THROW" : "LMB TO THROW";
+        switch (BodyControlModePanel.Selected)
+        {
+            case BodyControlModePanel.Equipment.Gun:
+                if (!character.TryGetComponent<TeamShotgunState>(out var shotgun))
+                {
+                    title = "AMMO  --";
+                    status = "NOT CONFIGURED";
+                    break;
+                }
+                title = $"AMMO  {shotgun.RoundsInMagazine} / {TeamShotgunState.MagazineCapacity}";
+                string reloadHint = BodyControlModePanel.UsesHand ? "FIST TO RELOAD" : "R TO RELOAD";
+                if (character.TryGetComponent<TeamMudState>(out var mud) && mud.IsJammed)
+                    status = "MUZZLE BLOCKED";
+                else if (shotgun.IsReloading)
+                    status = $"RELOADING  {shotgun.ReloadRemaining:0.0}s";
+                else if (shotgun.RoundsInMagazine == 0)
+                    status = "EMPTY - " + reloadHint;
+                else if (shotgun.RoundsInMagazine == TeamShotgunState.MagazineCapacity)
+                    status = "FULL";
+                else
+                    status = reloadHint;
+                break;
+
+            case BodyControlModePanel.Equipment.Grenade:
+                if (character.TryGetComponent<TeamGrenadeState>(out var grenades))
+                {
+                    title = $"GRENADES  {grenades.Remaining} / {TeamGrenadeState.Capacity}";
+                    status = grenades.Remaining == 0 ? "EMPTY" : throwHint;
+                }
+                else
+                {
+                    title = "GRENADES  --";
+                    status = "NOT CONFIGURED";
+                }
+                break;
+
+            case BodyControlModePanel.Equipment.MudBall:
+                if (character.TryGetComponent<TeamMudState>(out var mudStock))
+                {
+                    title = $"MUD BALLS  {mudStock.Remaining} / {TeamMudState.Capacity}";
+                    status = mudStock.Remaining == 0 ? "EMPTY" : throwHint;
+                }
+                else
+                {
+                    title = "MUD BALLS  --";
+                    status = "NOT CONFIGURED";
+                }
+                break;
+
+            case BodyControlModePanel.Equipment.TearGas:
+                title = "TEAR GAS  --";
+                status = "NOT IMPLEMENTED";
+                break;
+
+            default:
+                title = "SCOPE  --";
+                status = "NOT IMPLEMENTED";
+                break;
+        }
+
+        if (character.Health == null || character.Health.IsDead)
+            status = "UNAVAILABLE";
+        else if (!MatchRoundController.LocalRoundActive)
+            status = "ROUND PAUSED";
+
+        float width = Mathf.Min(400f, Screen.width - 32f);
+        float left = Screen.width - width - 16f;
+        float top = Screen.height - 126f;
+        Color previousColor = GUI.color;
+        GUI.color = new Color(0.05f, 0.08f, 0.10f, 0.92f);
+        GUI.DrawTexture(new Rect(left, top, width, 110f), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        GUI.Label(new Rect(left + 18f, top + 10f, width - 36f, 48f), title, ammoTitleStyle);
+        GUI.Label(new Rect(left + 18f, top + 65f, width - 36f, 35f), status, ammoStatusStyle);
+        GUI.color = previousColor;
     }
 }

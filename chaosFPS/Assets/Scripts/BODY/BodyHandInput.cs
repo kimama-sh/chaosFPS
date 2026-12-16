@@ -44,6 +44,155 @@ public sealed class BodyHandInput : MonoBehaviour
     private float lastSeen = float.NegativeInfinity;
     private bool startFailed;
 
+    public enum HandGesture { None, Gun, Grenade, MudBall, TearGas, Scope, Reload }
+
+    [Header("Gesture recognition preview")]
+    [SerializeField] private bool showGestureDebug = true;
+    [SerializeField] private HandGesture rawGesture;
+    [SerializeField] private HandGesture confirmedGesture;
+
+    public HandGesture RawGesture => rawGesture;
+    public HandGesture CurrentGesture => confirmedGesture;
+
+    // Callback and main thread use separate buffers; access is guarded by resultLock.
+    private readonly Vector3[] latestPoints = new Vector3[21];
+    private readonly Vector3[] gesturePoints = new Vector3[21];
+    private HandGesture candidateGesture;
+    private long candidateStartedAt = -1;
+    private GUIStyle gestureLabelStyle;
+
+    private void ResetGesture()
+    {
+        rawGesture = HandGesture.None;
+        confirmedGesture = HandGesture.None;
+        candidateGesture = HandGesture.None;
+        candidateStartedAt = -1;
+    }
+
+    private void ReadGesture(long timestamp)
+    {
+        rawGesture = ClassifyGesture(gesturePoints);
+        if (rawGesture != candidateGesture)
+        {
+            candidateGesture = rawGesture;
+            candidateStartedAt = timestamp;
+            confirmedGesture = HandGesture.None;
+        }
+
+        if (rawGesture == HandGesture.None)
+        {
+            confirmedGesture = HandGesture.None;
+            return;
+        }
+
+        long holdMs = rawGesture == HandGesture.Reload ? 350 : 300;
+        if (candidateStartedAt >= 0 && timestamp - candidateStartedAt >= holdMs &&
+            confirmedGesture != rawGesture)
+        {
+            confirmedGesture = rawGesture;
+            Debug.Log($"[BodyHand] Gesture confirmed: {confirmedGesture}", this);
+        }
+    }
+
+    // Palm-facing preview: use image-plane geometry instead of estimated depth.
+    // The input buffer already corrects the 320 x 240 capture aspect ratio.
+    public static HandGesture ClassifyGesture(Vector3[] p)
+    {
+        if (p == null || p.Length < 21)
+            return HandGesture.None;
+
+        Vector2 indexRoot = Flat(p[5]);
+        Vector2 littleRoot = Flat(p[17]);
+        float palm = Vector2.Distance(indexRoot, littleRoot);
+        if (palm < 0.001f)
+            return HandGesture.None;
+
+        bool index = FingerExtended(p, 5);
+        bool middle = FingerExtended(p, 9);
+        bool ring = FingerExtended(p, 13);
+        bool little = FingerExtended(p, 17);
+        bool indexFolded = FingerFolded(p, 5);
+        bool middleFolded = FingerFolded(p, 9);
+        bool ringFolded = FingerFolded(p, 13);
+        bool littleFolded = FingerFolded(p, 17);
+
+        // The palm's own lateral axis makes this independent of left/right hand
+        // and rotation in the webcam image. A tucked thumb can remain straight.
+        Vector2 thumbSide = (indexRoot - littleRoot).normalized;
+        float thumbOut = Vector2.Dot(Flat(p[4]) - indexRoot, thumbSide) / palm;
+        bool thumbOpen = thumbOut > 0.28f &&
+            Vector2.Distance(Flat(p[4]), littleRoot) / palm > 1.05f;
+        bool thumbClosed = thumbOut < 0.18f;
+        float pinch = Vector2.Distance(Flat(p[4]), Flat(p[8])) / palm;
+
+        // OK uses touching thumb/index tips. No straight-index requirement.
+        // Other three fingers still have to extend to avoid mistaking a fist.
+        if (pinch < 0.50f && middle && ring && little)
+            return HandGesture.Scope;
+
+        if (indexFolded && middleFolded && ringFolded && littleFolded && thumbClosed)
+            return HandGesture.Reload;
+
+        if (thumbOpen && index && middle && ringFolded && littleFolded &&
+            Vector2.Distance(Flat(p[8]), Flat(p[12])) / palm < 0.85f)
+            return HandGesture.Gun;
+
+        if (thumbClosed && index && little && middleFolded && ringFolded)
+            return HandGesture.Grenade;
+
+        if (thumbClosed && index && middle && ringFolded && littleFolded)
+            return HandGesture.MudBall;
+
+        if (thumbOpen && little && indexFolded && middleFolded && ringFolded)
+            return HandGesture.TearGas;
+
+        return HandGesture.None;
+    }
+
+    private static Vector2 Flat(Vector3 point) => new Vector2(point.x, point.y);
+
+    private static bool FingerExtended(Vector3[] p, int root)
+    {
+        Vector2 wrist = Flat(p[0]);
+        Vector2 joint = Flat(p[root + 1]);
+        Vector2 tip = Flat(p[root + 3]);
+        float angle = Vector2.Angle(Flat(p[root]) - joint, tip - joint);
+        return angle > 135f &&
+            Vector2.Distance(tip, wrist) > Vector2.Distance(joint, wrist) * 1.08f;
+    }
+
+    private static bool FingerFolded(Vector3[] p, int root)
+    {
+        Vector2 wrist = Flat(p[0]);
+        Vector2 joint = Flat(p[root + 1]);
+        Vector2 tip = Flat(p[root + 3]);
+        float angle = Vector2.Angle(Flat(p[root]) - joint, tip - joint);
+        return angle < 115f ||
+            Vector2.Distance(tip, wrist) < Vector2.Distance(joint, wrist) * 0.95f;
+    }
+
+    private void OnGUI()
+    {
+        if (!showGestureDebug || !isActiveAndEnabled || landmarker == null)
+            return;
+
+        if (gestureLabelStyle == null)
+        {
+            gestureLabelStyle = new GUIStyle(GUI.skin.label);
+            gestureLabelStyle.fontSize = 24;
+            gestureLabelStyle.normal.textColor = Color.white;
+        }
+
+        GUI.Box(new Rect(20, Screen.height - 165, 390, 145), GUIContent.none);
+        GUI.Label(new Rect(35, Screen.height - 155, 370, 35),
+            $"RAW: {rawGesture}", gestureLabelStyle);
+        GUI.Label(new Rect(35, Screen.height - 115, 370, 35),
+            $"CONFIRMED: {confirmedGesture}", gestureLabelStyle);
+        GUI.Label(new Rect(35, Screen.height - 75, 370, 35),
+            "Recognition preview only", gestureLabelStyle);
+    }
+
+
     private double sampleStartedAt;
     private int submittedFrames;
     private int receivedFrames;
@@ -81,7 +230,10 @@ public sealed class BodyHandInput : MonoBehaviour
             LogCaptureStats();
 
         if (now - lastSeen > TrackingTimeout)
+        {
+            ResetGesture();
             return false;
+        }
 
         viewportAim = aim;
         return true;
@@ -99,14 +251,20 @@ public sealed class BodyHandInput : MonoBehaviour
             lastReadTimestamp = latestResultTimestamp;
             tip = latestTip;
             hasHand = latestHasHand;
+            if (hasHand)
+                Array.Copy(latestPoints, gesturePoints, 21);
         }
 
         receivedFrames++;
         totalResultTimeMs += Math.Max(0L, nowMs - lastReadTimestamp);
 
         if (!hasHand || nowMs - lastReadTimestamp > TrackingTimeout * 1000f)
+        {
+            ResetGesture();
             return;
+        }
 
+        ReadGesture(lastReadTimestamp);
         float x = mirrorX ? 1f - tip.x : tip.x;
         float y = 1f - tip.y;
         aim = new Vector2(Mathf.Clamp01(x), Mathf.Clamp01(y));
@@ -132,6 +290,12 @@ public sealed class BodyHandInput : MonoBehaviour
             latestResultTimestamp = timestamp;
             latestHasHand = hasHand;
             latestTip = tip;
+            if (hasHand)
+            {
+                var points = result.handLandmarks[0].landmarks;
+                for (int i = 0; i < 21; i++)
+                    latestPoints[i] = new Vector3(points[i].x, points[i].y * 0.75f, points[i].z);
+            }
         }
     }
 
@@ -350,6 +514,7 @@ public sealed class BodyHandInput : MonoBehaviour
             lastReadTimestamp = -1;
             lastSentTimestamp = -1;
             lastSeen = float.NegativeInfinity;
+            ResetGesture();
             startFailed = false;
         }
     }

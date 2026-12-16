@@ -63,7 +63,7 @@ namespace ChaosFPS.Networking
         public int ResultTeamAWins => resultTeamAWins;
         public int ResultTeamBWins => resultTeamBWins;
 
-        // ¿ÀÇÁ¶óÀÎ Å×½ºÆ®´Â Çã¿ëÇÏ°í, ¿Â¶óÀÎ ÀÔ·ÂÀº SyncVar ¸ÅÄ¡ »óÅÂ¸¦ ±âÁØÀ¸·Î Á¦ÇÑÇÑ´Ù.
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½×½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ï°ï¿½, ï¿½Â¶ï¿½ï¿½ï¿½ ï¿½Ô·ï¿½ï¿½ï¿½ SyncVar ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½Â¸ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½.
         public static bool LocalMatchStarted
         {
             get
@@ -81,9 +81,12 @@ namespace ChaosFPS.Networking
 
         public override void OnStartServer()
         {
+            Debug.Log($"[TEST] OnStartServer: {gameObject.name}, Team={team}, Role={role}, Started={matchStarted}");
+
             ServerPlayers.RemoveAll(player => player == null);
 
-            // ÁøÇà ÁßÀÎ ¸ÅÄ¡¿¡ »õ ÇÃ·¹ÀÌ¾î°¡ Âü°¡ÇÏÁö ¾Êµµ·Ï ÇÑ´Ù.
+
+            // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾î°¡ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Êµï¿½ï¿½ï¿½ ï¿½Ñ´ï¿½.
             foreach (NetworkPlayerRoleState player in ServerPlayers)
             {
                 if (player != null && player.matchStarted)
@@ -154,7 +157,7 @@ namespace ChaosFPS.Networking
                 hasLocalViewState = true;
             }
 
-            // ÆÀ¡¤¿ªÇÒÀº ·Îºñ¿¡¼­ ¼±ÅÃÇÏÁö¸¸, ¿ªÇÒ ½ÃÁ¡Àº ¸ÅÄ¡ ½ÃÀÛ ÈÄ¿¡¸¸ ÄÒ´Ù.
+            // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Îºñ¿¡¼ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½, ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½ï¿½ ï¿½Ä¿ï¿½ï¿½ï¿½ ï¿½Ò´ï¿½.
             if (!matchStarted)
                 return;
 
@@ -371,7 +374,7 @@ namespace ChaosFPS.Networking
 
             LegInputData input = source.ReadInput();
 
-            // ÀÔ·ÂÀº ·ÎÄÃ¿¡¼­ ÀĞ°í, ÀÌµ¿ ½Ã¹Ä·¹ÀÌ¼ÇÀº ¼­¹ö¿¡¼­ ½ÇÇàÇÑ´Ù.
+            // ï¿½Ô·ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½ ï¿½Ğ°ï¿½, ï¿½Ìµï¿½ ï¿½Ã¹Ä·ï¿½ï¿½Ì¼ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½.
             CmdSetLegInput(
                 input.move,
                 input.turn,
@@ -405,7 +408,7 @@ namespace ChaosFPS.Networking
             serverLegInput.sprint = sprint;
             serverLegInput.jump = false;
 
-            // ÂªÀº Á¡ÇÁ ÀÔ·ÂÀÌ ¼­¹ö ÇÁ·¹ÀÓ »çÀÌ¿¡ »ç¶óÁöÁö ¾Ê°Ô º¸°üÇÑ´Ù.
+            // Âªï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ô·ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì¿ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ê°ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½.
             if (jump)
                 serverPendingJump = true;
 
@@ -553,35 +556,54 @@ namespace ChaosFPS.Networking
 
             ServerPlayers.RemoveAll(player => player == null);
 
-            if (ServerPlayers.Count != MaxPlayers)
-                return;
+            // ê°œë°œììš© 2ì¸ í…ŒìŠ¤íŠ¸ ì¡°ê±´
+            bool isTwoPlayerTest =
+                TwoPlayerTestSettings.Enabled &&
+                ServerPlayers.Count == 2 &&
+                CountTeam(ChaosTeam.TeamA) == 1 &&
+                CountTeam(ChaosTeam.TeamB) == 1;
 
-            int teamACount = CountTeam(ChaosTeam.TeamA);
-            int teamBCount = CountTeam(ChaosTeam.TeamB);
-
-            // 3:3 ±¸¼ºÀÎÁö ¼­¹ö¿¡¼­ ´Ù½Ã È®ÀÎÇÑ´Ù.
-            if (teamACount != PlayersPerTeam ||
-                teamBCount != PlayersPerTeam)
-                return;
-
-            foreach (NetworkPlayerRoleState player in ServerPlayers)
+            if (isTwoPlayerTest)
             {
-                if (player.team != ChaosTeam.TeamA &&
-                    player.team != ChaosTeam.TeamB)
+                foreach (NetworkPlayerRoleState player in ServerPlayers)
+                {
+                    if (player.role != PlayerRole.Legs)
+                        return;
+                }
+            }
+            else
+            {
+                // ê¸°ì¡´ 6ì¸ ê²Œì„ ì‹œì‘ ì¡°ê±´
+                if (ServerPlayers.Count != MaxPlayers)
+                    return;
+
+                int teamACount = CountTeam(ChaosTeam.TeamA);
+                int teamBCount = CountTeam(ChaosTeam.TeamB);
+
+                if (teamACount != PlayersPerTeam ||
+                    teamBCount != PlayersPerTeam)
+                    return;
+
+                foreach (NetworkPlayerRoleState player in ServerPlayers)
+                {
+                    if (player.team != ChaosTeam.TeamA &&
+                        player.team != ChaosTeam.TeamB)
+                        return;
+                }
+
+                if (!ServerHasCompleteRoleSet(ChaosTeam.TeamA) ||
+                    !ServerHasCompleteRoleSet(ChaosTeam.TeamB))
                     return;
             }
 
-            // °¢ ÆÀ¿¡ Head¡¤Body¡¤Legs°¡ Áßº¹ ¾øÀÌ ¸ğµÎ ÀÖ¾î¾ß ½ÃÀÛÇÑ´Ù.
-            if (!ServerHasCompleteRoleSet(ChaosTeam.TeamA) ||
-                !ServerHasCompleteRoleSet(ChaosTeam.TeamB))
-                return;
-
             NetworkManager manager = NetworkManager.singleton;
+
             if (manager == null)
             {
                 Debug.LogError(
-                    "[Lobby] NetworkManager.singletonÀ» Ã£Áö ¸øÇØ °ÔÀÓ ¾ÀÀ¸·Î ÀÌµ¿ÇÒ ¼ö ¾ø½À´Ï´Ù."
+                    "[Lobby] NetworkManager.singletonì„ ì°¾ì§€ ëª»í–ˆìŠµë‹ˆë‹¤."
                 );
+
                 return;
             }
 
@@ -592,7 +614,11 @@ namespace ChaosFPS.Networking
                 player.matchStarted = true;
             }
 
+            if (isTwoPlayerTest)
+                Debug.Log("[Lobby] Starting two-player test.");
+
             Debug.Log("[Lobby] Loading match scene.");
+
             manager.ServerChangeScene(MatchSceneNames.Game);
         }
 
@@ -662,7 +688,9 @@ namespace ChaosFPS.Networking
         [Server]
         public void ServerResetForLobby()
         {
-            // ÆÀÀº À¯ÁöÇÑ´Ù. ¿ªÇÒ°ú ¸ÅÄ¡ »óÅÂ¸¸ ´Ù½Ã ¼±ÅÃÇÒ ¼ö ÀÖµµ·Ï ÃÊ±âÈ­ÇÑ´Ù.
+            Debug.Log($"[TEST] ServerResetForLobby: {gameObject.name}, Team={team}, Role={role}, Started={matchStarted}");
+
+            // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½. ï¿½ï¿½ï¿½Ò°ï¿½ ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½Â¸ï¿½ ï¿½Ù½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½Öµï¿½ï¿½ï¿½ ï¿½Ê±ï¿½È­ï¿½Ñ´ï¿½.
             matchStarted = false;
             role = PlayerRole.Unassigned;
             ServerClearInputs();
