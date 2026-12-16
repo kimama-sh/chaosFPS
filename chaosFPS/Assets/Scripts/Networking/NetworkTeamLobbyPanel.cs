@@ -77,7 +77,8 @@ namespace ChaosFPS.Networking
 
             EnsureStyles();
 
-            float scale = Mathf.Clamp(Screen.height / 900f, 0.72f, 1.15f);
+            float scale = Mathf.Min(1.15f,
+                Screen.width / (DesignWidth + 36f), Screen.height / (DesignHeight + 36f));
             Matrix4x4 previousMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
 
@@ -326,11 +327,7 @@ namespace ChaosFPS.Networking
         {
             GUI.DrawTexture(new Rect(22f, 548f, 576f, 1f), strokeTexture);
 
-            GUI.Label(
-                new Rect(24f, 558f, 570f, 42f),
-                "양 팀에 3명씩 배정하고, 각 팀에서 Head·Body·Legs를 하나씩 선택하세요.",
-                noteStyle
-            );
+            DrawRolePicker(local);
 
             if (isHost)
             {
@@ -369,6 +366,44 @@ namespace ChaosFPS.Networking
                     secondaryStyle
                 );
             }
+        }
+
+        private void DrawRolePicker(NetworkPlayerRoleState local)
+        {
+            if (local.Team == ChaosTeam.Unassigned)
+            {
+                GUI.Label(new Rect(24f, 558f, 570f, 42f), "팀을 선택한 뒤 역할을 고르세요.", noteStyle);
+                return;
+            }
+
+            DrawRoleChoice(local, PlayerRole.Head, new Rect(22f, 554f, 186f, 26f), "HEAD");
+            DrawRoleChoice(local, PlayerRole.Body, new Rect(217f, 554f, 186f, 26f), "BODY");
+            DrawRoleChoice(local, PlayerRole.Legs, new Rect(412f, 554f, 186f, 26f), "LEGS");
+
+            if (local.Role != PlayerRole.Body) return;
+
+            bool usesHand = BodyControlModePanel.UsesHand;
+            if (GUI.Button(new Rect(22f, 582f, 282f, 24f), "HAND + VOICE",
+                usesHand ? selectedAssignmentButtonStyle : assignmentButtonStyle))
+                BodyControlModePanel.SelectMode(BodyControlModePanel.ControlMode.HandVoice);
+            if (GUI.Button(new Rect(316f, 582f, 282f, 24f), "KEYBOARD + MOUSE",
+                usesHand ? assignmentButtonStyle : selectedAssignmentButtonStyle))
+                BodyControlModePanel.SelectMode(BodyControlModePanel.ControlMode.KeyboardMouse);
+        }
+
+        private void DrawRoleChoice(NetworkPlayerRoleState local, PlayerRole role, Rect rect, string label)
+        {
+            bool selected = local.Role == role;
+            bool available = selected || !local.IsRoleTakenByTeammate(role);
+            bool oldEnabled = GUI.enabled;
+            GUI.enabled = oldEnabled && available;
+
+            var style = selected ? selectedAssignmentButtonStyle :
+                available ? assignmentButtonStyle : disabledButtonStyle;
+            if (GUI.Button(rect, label, style) && !selected)
+                local.RequestRole(role);
+
+            GUI.enabled = oldEnabled;
         }
 
         private void EnsureStyles()

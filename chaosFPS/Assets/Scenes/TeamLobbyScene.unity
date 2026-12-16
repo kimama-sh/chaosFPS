@@ -388,7 +388,7 @@ MonoBehaviour:
   headlessStartMode: 0
   editorAutoStart: 0
   sendRate: 60
-  offlineScene: 
+  offlineScene: Assets/Scenes/TeamLobbyScene.unity
   onlineScene: 
   offlineSceneLoadDelay: 0
   transport: {fileID: 1204047847}

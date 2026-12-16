@@ -15,7 +15,9 @@ namespace ChaosFPS.Networking
         private void OnGUI()
         {
             // �� Ŭ���̾�Ʈ�� �ڱ� �÷��̾���� ǥ��
-            if (NetworkLobbyPanel.IsActive || !isLocalPlayer || !NetworkClient.active)
+            if (!Application.isEditor ||
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == MatchSceneNames.Lobby ||
+                NetworkLobbyPanel.IsActive || !isLocalPlayer || !NetworkClient.active)
                 return;
 
             if (roleState == null)

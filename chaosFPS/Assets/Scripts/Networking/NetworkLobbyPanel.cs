@@ -81,6 +81,8 @@ namespace ChaosFPS.Networking
         private void LateUpdate()
         {
             if (manager == null)
+                manager = NetworkManager.singleton;
+            if (manager == null)
                 return;
 
             NetworkManagerMode mode = manager.mode;

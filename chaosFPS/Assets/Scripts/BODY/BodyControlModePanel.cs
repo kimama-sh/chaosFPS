@@ -1,5 +1,6 @@
 ﻿using Mirror;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using ChaosFPS.Body;
 using ChaosFPS.Networking;
 
@@ -134,6 +135,12 @@ public sealed class BodyControlModePanel : MonoBehaviour
             ? stock.Remaining + "/" + TeamGrenadeState.Capacity : "not configured";
     }
 
+    public static void SelectMode(ControlMode mode)
+    {
+        if (instance != null)
+            instance.Choose(mode);
+    }
+
     private void Choose(ControlMode mode)
     {
         if (MatchStarted) return;
@@ -149,6 +156,10 @@ public sealed class BodyControlModePanel : MonoBehaviour
 
     private void OnGUI()
     {
+        bool matchStarted = MatchStarted;
+        if (SceneManager.GetActiveScene().name == MatchSceneNames.Lobby)
+            return;
+
         if (titleStyle == null)
         {
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold };
@@ -162,7 +173,7 @@ public sealed class BodyControlModePanel : MonoBehaviour
         float x = Screen.width / scale - 550f;
         try
         {
-            if (!MatchStarted)
+            if (!matchStarted)
             {
                 GUI.Box(new Rect(x, 20, 530, 210), GUIContent.none);
                 GUI.Label(new Rect(x + 16, 30, 500, 35), "BODY / CONTROL MODE", titleStyle);

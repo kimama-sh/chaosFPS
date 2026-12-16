@@ -7,6 +7,9 @@ namespace ChaosFPS.Body
     [RequireComponent(typeof(NetworkIdentity), typeof(Rigidbody), typeof(SphereCollider))]
     public sealed class MudBallProjectile : NetworkBehaviour
     {
+        // The mannequin's head starts above the shoulders, near 1.55 m on its 1.8 m capsule.
+        private const float HeadHitHeightFraction = 0.86f;
+
         [SerializeField, Min(1f)] private float speed = 14f;
         [SerializeField, Min(0.1f)] private float maximumFlightSeconds = 5f;
         [SyncVar] private Vector3 serverPosition;
@@ -109,7 +112,7 @@ namespace ChaosFPS.Body
                 var characterCollider = target.GetComponent<CharacterController>();
                 Bounds bounds = characterCollider != null ? characterCollider.bounds : collider.bounds;
                 float height = Mathf.InverseLerp(bounds.min.y, bounds.max.y, point.y);
-                if (height >= 0.72f)
+                if (height >= HeadHitHeightFraction)
                 {
                     if (target.TryGetComponent<TeamMudState>(out var state))
                     {
