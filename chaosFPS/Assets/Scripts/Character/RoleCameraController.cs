@@ -121,6 +121,7 @@ public class RoleCameraController : MonoBehaviour
 
         if (NetworkClient.active)
             return;
+            
         if (Input.GetKeyDown(KeyCode.Alpha1))
             SetView(ViewRole.Head);
         else if (Input.GetKeyDown(KeyCode.Alpha2))

@@ -243,6 +243,7 @@ GameObject:
   - component: {fileID: -2386895608813772578}
   - component: {fileID: 2376365472800641361}
   - component: {fileID: 8944550012345678001}
+  - component: {fileID: 733583336425955490}
   m_Layer: 0
   m_Name: TeamCharacter_Template
   m_TagString: Untagged
@@ -327,6 +328,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de364c90721252f4cb96731a3960f79c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  roundTerrain: {fileID: 0}
   inputSource: {fileID: 8729323952405649518}
   characterModel: {fileID: 8627717104748555980}
   walkSpeed: 3.5
@@ -335,6 +337,8 @@ MonoBehaviour:
   jumpHeight: 1
   gravity: -20
   TerrainSpeedMultiplier: 1
+  sandStartMultiplier: 0.5
+  sandAccelerationTime: 0.6
 --- !u!114 &8877185580041457568
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -579,6 +583,40 @@ MonoBehaviour:
   syncMode: 0
   syncInterval: 0
   grenadePrefab: {fileID: 9221362237855059278, guid: b32dd2617c7d1194ea6ef1d02065400b, type: 3}
+--- !u!114 &8944550012345678001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4824327479549522879}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f82228e1430127c45904d3a67bfcf1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
+  mudBallPrefab: {fileID: 9221362237855059278, guid: 84a9144ca4834192b8a5095b50d673be, type: 3}
+  mudZonePrefab: {fileID: 11400003, guid: c0bf26de0f414ac4838bf4779ba1fe96, type: 3}
+  blindSeconds: 3
+  jamSeconds: 3
+--- !u!114 &733583336425955490
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4824327479549522879}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4a3b75bbcdd10f458415b46527d5d1f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
 --- !u!1 &4855514871595532904
 GameObject:
   m_ObjectHideFlags: 0
@@ -1729,22 +1767,3 @@ MonoBehaviour:
   - m_Rig: {fileID: 261388748000126704}
     m_Active: 1
   m_Effectors: []
---- !u!114 &8944550012345678001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4824327479549522879}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f82228e1430127c45904d3a67bfcf1bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0
-  mudBallPrefab: {fileID: 9221362237855059278, guid: 84a9144ca4834192b8a5095b50d673be, type: 3}
-  mudZonePrefab: {fileID: 11400003, guid: c0bf26de0f414ac4838bf4779ba1fe96, type: 3}
-  blindSeconds: 3
-  jamSeconds: 3

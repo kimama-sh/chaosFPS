@@ -363,10 +363,6 @@ namespace ChaosFPS.Networking
             CharacterController characterController =
                 character.GetComponent<CharacterController>();
 
-            bool wasControllerEnabled =
-                characterController != null &&
-                characterController.enabled;
-
             if (characterController != null)
                 characterController.enabled = false;
 
@@ -381,10 +377,27 @@ namespace ChaosFPS.Networking
                 spawnRotation
             );
 
+            if (character.LegMovement != null)
+            {
+                character.LegMovement.Teleport(
+                    spawnPosition,
+                    spawnRotation.eulerAngles.y
+                );
+            }
+
             character.ServerResetRoundState();
 
             if (characterController != null)
-                characterController.enabled = wasControllerEnabled;
+                characterController.enabled = true;
+
+            if (character.TryGetComponent<NetworkTransformBase>(
+                out var networkTransform))
+            {
+                networkTransform.ServerTeleport(
+                    spawnPosition,
+                    spawnRotation
+                );
+            }
         }
 
         private void ClearRoundInputs()
