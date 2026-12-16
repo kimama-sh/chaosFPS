@@ -9,6 +9,7 @@ namespace ChaosFPS.Body
     [RequireComponent(typeof(NetworkIdentity), typeof(Rigidbody), typeof(SphereCollider))]
     public sealed class GrenadeProjectile : NetworkBehaviour
     {
+        [SerializeField] private bool isTearGas;
         [SerializeField, Min(0.1f)] private float fuseSeconds = 2.5f;
         [SerializeField, Min(0.1f)] private float blastRadius = 5f;
         [SerializeField, Min(1)] private int maximumDamage = 60;
@@ -98,6 +99,13 @@ namespace ChaosFPS.Body
             foreach (var entry in damages)
             {
                 var target = entry.Key;
+                if (isTearGas)
+                {
+                    if (target.Team != sourceTeam)
+                        target.ServerApplyTearGas();
+
+                    continue;
+                }
                 var health = target.Health;
                 uint targetId = target.netId;
                 int previousHp = health.CurrentHealth;

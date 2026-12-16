@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+ï»¿#if UNITY_EDITOR
 using System;
 using System.Linq;
 using System.Reflection;
@@ -17,7 +17,7 @@ public sealed class BodyCombatTestWindow : EditorWindow
     const string WebcamKey = "BodyCombatTest.Webcam";
     const ushort TestPort = 17840;
     [SerializeField] bool useWebcam;
-    static string message = "MatchSceneÀ» ¿­°í Host / Client¸¦ °¢°¢ ½ÇÇàÇÏ¼¼¿ä.";
+    static string message = "MatchSceneì„ ì—´ê³  Host / Clientë¥¼ ê°ê° ì‹¤í–‰í•˜ì„¸ìš”.";
 
     static BodyCombatTestWindow()
     {
@@ -36,9 +36,9 @@ public sealed class BodyCombatTestWindow : EditorWindow
 
     void OnGUI()
     {
-        EditorGUILayout.LabelField("BODY ÀüÅõ Å×½ºÆ® ¡¤ ¿¡µğÅÍ Àü¿ë", EditorStyles.boldLabel);
-        EditorGUILayout.HelpBox("6ÀÎ ·Îºñ ´ë½Å µÎ Ã¢ÀÇ ¿ªÇÒ¸¸ ÀÓ½Ã ÁöÁ¤ÇÕ´Ï´Ù. ¾À¡¤ÇÁ¸®ÆÕÀº ÀúÀåÇÏÁö ¾Ê½À´Ï´Ù.", MessageType.Info);
-        bool webcam = EditorGUILayout.Toggle("ÀÌ Ã¢¿¡¼­ À¥Ä· »ç¿ë", useWebcam);
+        EditorGUILayout.LabelField("BODY ì „íˆ¬ í…ŒìŠ¤íŠ¸ Â· ì—ë””í„° ì „ìš©", EditorStyles.boldLabel);
+        EditorGUILayout.HelpBox("6ì¸ ë¡œë¹„ ëŒ€ì‹  ë‘ ì°½ì˜ ì—­í• ë§Œ ì„ì‹œ ì§€ì •í•©ë‹ˆë‹¤. ì”¬Â·í”„ë¦¬íŒ¹ì€ ì €ì¥í•˜ì§€ ì•ŠìŠµë‹ˆë‹¤.", MessageType.Info);
+        bool webcam = EditorGUILayout.Toggle("ì´ ì°½ì—ì„œ ì›¹ìº  ì‚¬ìš©", useWebcam);
         if (webcam != useWebcam)
         {
             useWebcam = webcam;
@@ -47,49 +47,56 @@ public sealed class BodyCombatTestWindow : EditorWindow
         EditorGUILayout.Space();
         using (new EditorGUI.DisabledScope(NetworkServer.active || NetworkClient.active || EditorApplication.isCompiling))
         {
-            if (GUILayout.Button("¿øº»: Å×½ºÆ® Host ½ÃÀÛ", GUILayout.Height(32))) Start("host", useWebcam);
-            if (GUILayout.Button("Å¬·Ğ: Å×½ºÆ® Client Á¢¼Ó", GUILayout.Height(32))) Start("client", useWebcam);
+            if (GUILayout.Button("ì›ë³¸: í…ŒìŠ¤íŠ¸ Host ì‹œì‘", GUILayout.Height(32))) Start("host", useWebcam);
+            if (GUILayout.Button("í´ë¡ : í…ŒìŠ¤íŠ¸ Client ì ‘ì†", GUILayout.Height(32))) Start("client", useWebcam);
         }
         int players = NetworkServer.active ? Players().Length : 0;
-        EditorGUILayout.LabelField(NetworkServer.active ? $"Host Á¢¼Ó ÀÎ¿ø: {players} / 2" :
-            NetworkClient.isConnected ? "Client ¿¬°áµÊ" : "¿¬°á Àü");
+        EditorGUILayout.LabelField(NetworkServer.active ? $"Host ì ‘ì† ì¸ì›: {players} / 2" :
+            NetworkClient.isConnected ? "Client ì—°ê²°ë¨" : "ì—°ê²° ì „");
 
         EditorGUILayout.Space();
-        EditorGUILayout.LabelField("Host Ã¢¿¡¼­ ¿ªÇÒ ÁöÁ¤", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("Host ì°½ì—ì„œ ì—­í•  ì§€ì •", EditorStyles.boldLabel);
         using (new EditorGUI.DisabledScope(!NetworkServer.active || players != 2))
         {
             if (GUILayout.Button("Host = HEAD / Client = BODY")) Configure(PlayerRole.Head, PlayerRole.Body);
             if (GUILayout.Button("Host = BODY / Client = HEAD")) Configure(PlayerRole.Body, PlayerRole.Head);
             if (GUILayout.Button("Host = BODY / Client = LEGS")) Configure(PlayerRole.Body, PlayerRole.Legs);
-            if (GUILayout.Button("Ç¥Àû HP ¡¤ Åº¾à ¡¤ ¹èÄ¡ ÃÊ±âÈ­")) ResetArena();
+            if (GUILayout.Button("TeamA BODY / TeamB HEAD")) Configure(PlayerRole.Body, PlayerRole.Head, true);
+            if (GUILayout.Button("TeamA BODY / TeamB BODY")) Configure(PlayerRole.Body, PlayerRole.Body, true);
+            if (GUILayout.Button("TeamA BODY / TeamB LEGS"))
+                Configure(PlayerRole.Body, PlayerRole.Legs, true);
+
+            if (GUILayout.Button("TeamB ìµœë£¨íƒ„ íš¨ê³¼ 3ì´ˆ"))
+                TeamCharacterNetworkController.FindServerTeam(ChaosTeam.TeamB)?.ServerApplyTearGas();
+            if (GUILayout.Button("í‘œì  HP Â· íƒ„ì•½ Â· ë°°ì¹˜ ì´ˆê¸°í™”")) ResetArena();
         }
         EditorGUILayout.Space();
         var identity = NetworkClient.localPlayer;
         var local = identity != null ? identity.GetComponent<NetworkPlayerRoleState>() : null;
         var character = local != null ? TeamCharacterNetworkController.FindClientTeam(local.Team) : null;
         var weapon = character != null ? character.GetComponent<TeamShotgunState>() : null;
-        EditorGUILayout.LabelField("ÇöÀç ¿ªÇÒ", local != null ? $"{local.Team} / {local.Role}" : "¹ÌÁöÁ¤");
+        EditorGUILayout.LabelField("í˜„ì¬ ì—­í• ", local != null ? $"{local.Team} / {local.Role}" : "ë¯¸ì§€ì •");
         if (weapon != null)
-            EditorGUILayout.LabelField("¼­¹ö Åº¾à", $"{weapon.RoundsInMagazine}/2" +
-                (weapon.IsReloading ? $" ¡¤ ÀåÀü {weapon.ReloadRemaining:0.0}s" : ""));
+            EditorGUILayout.LabelField("ì„œë²„ íƒ„ì•½", $"{weapon.RoundsInMagazine}/2" +
+                (weapon.IsReloading ? $" Â· ì¥ì „ {weapon.ReloadRemaining:0.0}s" : ""));
         using (new EditorGUI.DisabledScope(local == null || local.Role != PlayerRole.Body || !local.IsMatchStarted))
         {
-            if (GUILayout.Button("BODY: Á¶ÁØ ¹æÇâÀ¸·Î ÇÑ ¹ß ¹ß»ç", GUILayout.Height(32)))
+            if (GUILayout.Button("BODY: ì¡°ì¤€ ë°©í–¥ìœ¼ë¡œ í•œ ë°œ ë°œì‚¬", GUILayout.Height(32)))
             {
                 if (character != null && character.BodyAim != null)
                     identity.GetComponent<BodyFireRequest>().RequestFire(character.BodyAim.GetAimRay().direction);
             }
-            if (GUILayout.Button("BODY: ÀåÀü ¿äÃ»")) identity.GetComponent<BodyFireRequest>().RequestReload();
+            if (GUILayout.Button("BODY: ì¥ì „ ìš”ì²­")) identity.GetComponent<BodyFireRequest>().RequestReload();
         }
         EditorGUILayout.HelpBox(message, MessageType.None);
-        EditorGUILayout.HelpBox("Game È­¸é¿¡¼­µµ Å¬¸¯ / RÀ» »ç¿ëÇÒ ¼ö ÀÖ½À´Ï´Ù. Á¾·áÇÒ ¶§´Â µÎ Ã¢ ¸ğµÎ Play¸¦ ²ô¼¼¿ä.", MessageType.Info);
+        EditorGUILayout.HelpBox("Game í™”ë©´ì—ì„œë„ í´ë¦­ / Rì„ ì‚¬ìš©í•  ìˆ˜ ìˆìŠµë‹ˆë‹¤. ì¢…ë£Œí•  ë•ŒëŠ” ë‘ ì°½ ëª¨ë‘ Playë¥¼ ë„ì„¸ìš”.", MessageType.Info);
     }
 
     static void Start(string mode, bool webcam)
     {
         if (SceneManager.sceneCount != 1 || SceneManager.GetActiveScene().name != "MatchScene")
         {
-            message = "MatchScene ÇÏ³ª¸¸ ¿­¾îÁÖ¼¼¿ä. ´Ù¸¥ ¾ÀÀ» µ¤¾î¾²Áö´Â ¾Ê½À´Ï´Ù.";
+            message = "MatchScene í•˜ë‚˜ë§Œ ì—´ì–´ì£¼ì„¸ìš”. ë‹¤ë¥¸ ì”¬ì„ ë®ì–´ì“°ì§€ëŠ” ì•ŠìŠµë‹ˆë‹¤.";
             return;
         }
         SessionState.SetBool(WebcamKey, webcam);
@@ -119,14 +126,29 @@ public sealed class BodyCombatTestWindow : EditorWindow
         if (!EditorApplication.isPlaying) return;
         if (NetworkManager.singleton != null || NetworkServer.active || NetworkClient.active)
         {
-            message = "±âÁ¸ NetworkManager°¡ ÀÖ½À´Ï´Ù. µÎ Ã¢ ¸ğµÎ Play¸¦ ²ö µÚ ´Ù½Ã ½ÃÀÛÇÏ¼¼¿ä.";
+            message = "ê¸°ì¡´ NetworkManagerê°€ ìˆìŠµë‹ˆë‹¤. ë‘ ì°½ ëª¨ë‘ Playë¥¼ ëˆ ë’¤ ë‹¤ì‹œ ì‹œì‘í•˜ì„¸ìš”.";
             return;
         }
         ApplyWebcam(webcam);
         foreach (var flow in UnityEngine.Object.FindObjectsOfType<OfflineRoundFlowTest>(true)) flow.enabled = false;
         foreach (var panel in UnityEngine.Object.FindObjectsOfType<MapZoneProgressionTest>(true)) panel.enabled = false;
         var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player/NetworkPlayer.prefab");
-        if (playerPrefab == null) { message = "NetworkPlayer ÇÁ¸®ÆÕÀ» Ã£Áö ¸øÇß½À´Ï´Ù."; return; }
+        if (playerPrefab == null) { message = "NetworkPlayer í”„ë¦¬íŒ¹ì„ ì°¾ì§€ ëª»í–ˆìŠµë‹ˆë‹¤."; return; }
+
+        var testCharacters = UnityEngine.Object.FindObjectsOfType<TeamCharacterNetworkController>(true);
+        foreach (var character in testCharacters)
+        {
+            var camera = character.BodyAim?.ViewCamera;
+            if (camera == null) continue;
+
+            foreach (var target in testCharacters)
+            {
+                if (target == character) continue;
+                foreach (var renderer in target.GetComponentsInChildren<Renderer>(true))
+                    camera.cullingMask |= 1 << renderer.gameObject.layer;
+            }
+        }
+
         var root = new GameObject("[TEST] Combat Network Manager");
         var transport = root.AddComponent<kcp2k.KcpTransport>();
         transport.port = TestPort;
@@ -141,7 +163,7 @@ public sealed class BodyCombatTestWindow : EditorWindow
         floor.name = "[TEST] Combat Floor";
         floor.transform.position = new Vector3(0, 49, 0);
         floor.transform.localScale = new Vector3(24, 1, 24);
-        message = mode == "host" ? "Client Á¢¼Ó ÈÄ À§ÀÇ ¿ªÇÒ Á¶ÇÕÀ» ¼±ÅÃÇÏ¼¼¿ä." : "Host¿¡¼­ ¿ªÇÒÀ» ÁöÁ¤ÇÏ¸é Ä«¸Ş¶ó°¡ ¿¬°áµË´Ï´Ù.";
+        message = mode == "host" ? "Client ì ‘ì† í›„ ìœ„ì˜ ì—­í•  ì¡°í•©ì„ ì„ íƒí•˜ì„¸ìš”." : "Hostì—ì„œ ì—­í• ì„ ì§€ì •í•˜ë©´ ì¹´ë©”ë¼ê°€ ì—°ê²°ë©ë‹ˆë‹¤.";
     }
 
     static NetworkPlayerRoleState[] Players() => NetworkServer.spawned.Values
@@ -157,25 +179,26 @@ public sealed class BodyCombatTestWindow : EditorWindow
         component.SetDirty();
     }
 
-    static void Configure(PlayerRole hostRole, PlayerRole clientRole)
+    static void Configure(PlayerRole hostRole, PlayerRole clientRole, bool clientOnTeamB = false)
     {
         var players = Players();
         if (!NetworkServer.active || players.Length != 2) return;
         foreach (var player in players)
         {
-            SetField(player, "team", ChaosTeam.TeamA);
+            bool isHost = player.connectionToClient == NetworkServer.localConnection;
+            SetField(player, "team", clientOnTeamB && !isHost ? ChaosTeam.TeamB : ChaosTeam.TeamA);
             SetField(player, "role", player.connectionToClient == NetworkServer.localConnection ? hostRole : clientRole);
             SetField(player, "matchStarted", true);
         }
         ResetArena();
-        message = $"°°Àº ÆÀ A: Host {hostRole}, Client {clientRole}. ÆÀ B Ä³¸¯ÅÍ°¡ Àû Ç¥ÀûÀÔ´Ï´Ù.";
+        message = $"Host TeamA / {hostRole}, Client {(clientOnTeamB ? "TeamB" : "TeamA")} / {clientRole}.";
     }
 
     static void ResetArena()
     {
         if (!NetworkServer.active) return;
         var round = MatchRoundController.Instance;
-        if (round == null) { message = "MatchRoundController¸¦ Ã£Áö ¸øÇß½À´Ï´Ù."; return; }
+        if (round == null) { message = "MatchRoundControllerë¥¼ ì°¾ì§€ ëª»í–ˆìŠµë‹ˆë‹¤."; return; }
         // Freeze automatic progression and victory scene changes only for this Play session.
         round.enabled = false;
         var unbind = typeof(MatchRoundController).GetMethod("UnbindDeathHandlers", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -184,17 +207,29 @@ public sealed class BodyCombatTestWindow : EditorWindow
         SetField(round, "flowState", MatchRoundFlowState.RoundActive);
         var teamA = TeamCharacterNetworkController.FindServerTeam(ChaosTeam.TeamA);
         var teamB = TeamCharacterNetworkController.FindServerTeam(ChaosTeam.TeamB);
-        if (teamA == null || teamB == null) { message = "µÎ ÆÀ Ä³¸¯ÅÍ°¡ ¸ğµÎ ÇÊ¿äÇÕ´Ï´Ù."; return; }
+        if (teamA == null || teamB == null) { message = "ë‘ íŒ€ ìºë¦­í„°ê°€ ëª¨ë‘ í•„ìš”í•©ë‹ˆë‹¤."; return; }
         var characters = new[] { teamA, teamB };
+        var players = Players();
         for (int i = 0; i < characters.Length; i++)
         {
             var character = characters[i];
-            character.ServerResetRoundState();
-            if (character.LegMovement != null) character.LegMovement.enabled = false;
             character.transform.SetPositionAndRotation(new Vector3(0, 50, i * 4f), Quaternion.identity);
+            character.ServerResetRoundState();
+            if (character.LegMovement != null)
+                character.LegMovement.enabled = players.Any(player =>
+                    player.Team == character.Team && player.Role == PlayerRole.Legs);
+        }
+
+        var hostBodyCamera = teamA.BodyAim?.ViewCamera;
+        if (hostBodyCamera != null)
+        {
+            Vector3 cameraGroundPosition = hostBodyCamera.transform.position;
+            cameraGroundPosition.y = teamA.transform.position.y;
+            Vector3 forward = Vector3.ProjectOnPlane(hostBodyCamera.transform.forward, Vector3.up).normalized;
+            teamB.transform.position = cameraGroundPosition + forward * 4f;
         }
         Physics.SyncTransforms();
-        message = "Ç¥Àû HP, ÆÀ Åº¾à°ú ¹èÄ¡¸¦ ÃÊ±âÈ­Çß½À´Ï´Ù. ÀÚµ¿ ¶ó¿îµå ÁøÇàÀº Å×½ºÆ® Áß ¸ØÃç ÀÖ½À´Ï´Ù.";
+        message = "í‘œì  HP, íŒ€ íƒ„ì•½ê³¼ ë°°ì¹˜ë¥¼ ì´ˆê¸°í™”í–ˆìŠµë‹ˆë‹¤. ìë™ ë¼ìš´ë“œ ì§„í–‰ì€ í…ŒìŠ¤íŠ¸ ì¤‘ ë©ˆì¶° ìˆìŠµë‹ˆë‹¤.";
     }
 }
 #endif

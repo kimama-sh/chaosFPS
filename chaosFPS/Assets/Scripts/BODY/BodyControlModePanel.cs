@@ -86,6 +86,16 @@ public sealed class BodyControlModePanel : MonoBehaviour
             weapon.RequestMudBall(aim.GetAimRay().direction);
             return;
         }
+        if (Selected == Equipment.TearGas)
+        {
+            weapon.RequestGrenade(aim.GetAimRay().direction, tearGas: true);
+            return;
+        }
+        if (Selected == Equipment.Scope)
+        {
+            weapon.RequestScope();
+            return;
+        }
         notice = Selected + ": item effect not connected yet";
         noticeUntil = Time.unscaledTime + 2.5f;
         Debug.Log("[BodyInput] " + notice);

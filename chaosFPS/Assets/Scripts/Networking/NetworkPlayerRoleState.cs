@@ -438,7 +438,11 @@ namespace ChaosFPS.Networking
             LegInputData input = serverLegInput;
             input.jump = serverPendingJump;
             serverPendingJump = false;
-
+            if (character.AreLegControlsReversed)
+            {
+                input.move.y = -input.move.y;
+                input.turn = -input.turn;
+            }
             character.LegMovement.Simulate(input, Time.deltaTime);
         }
 

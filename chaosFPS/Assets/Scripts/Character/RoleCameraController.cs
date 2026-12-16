@@ -259,8 +259,48 @@ public class RoleCameraController : MonoBehaviour
             listener.enabled = active;
     }
 
+
+
+    private void DrawScopePreview()
+    {
+        if (!MatchRoundController.LocalRoundActive)
+            return;
+
+        var localPlayer = NetworkClient.localPlayer;
+        if (localPlayer == null ||
+            !localPlayer.TryGetComponent<NetworkPlayerRoleState>(out var player) ||
+            player.Role != PlayerRole.Head || !player.IsMatchStarted)
+            return;
+
+        if (player.Team != ChaosTeam.TeamA && player.Team != ChaosTeam.TeamB)
+            return;
+
+        var ownTeam = TeamCharacterNetworkController.FindClientTeam(player.Team);
+        if (ownTeam == null || !ownTeam.IsScopeActive) return;
+        var camera = ownTeam != null ? ownTeam.HeadCamera : null;
+        if (camera == null)
+            return;
+
+        var enemyTeam = player.Team == ChaosTeam.TeamA ? ChaosTeam.TeamB : ChaosTeam.TeamA;
+        var enemy = TeamCharacterNetworkController.FindClientTeam(enemyTeam);
+        if (enemy == null || enemy.Health == null || enemy.Health.IsDead)
+            return;
+
+        Vector3 point = camera.WorldToScreenPoint(enemy.transform.position + Vector3.up * 1.8f);
+        if (point.z <= 0f || !camera.pixelRect.Contains((Vector2)point))
+            return;
+
+        var previousColor = GUI.color;
+        GUI.color = Color.cyan;
+        GUI.DrawTexture(new Rect(point.x - 5f, Screen.height - point.y - 5f, 10f, 10f),
+            Texture2D.whiteTexture);
+        GUI.color = previousColor;
+    }
     private void OnGUI()
     {
+
+        DrawScopePreview();
+
         if (!teamBodyViewActive) return;
         MapBodyControls.DrawAimReticle(teamBodyAim);
 
@@ -336,14 +376,31 @@ public class RoleCameraController : MonoBehaviour
                 break;
 
             case BodyControlModePanel.Equipment.TearGas:
-                title = "TEAR GAS  --";
-                status = "NOT IMPLEMENTED";
+                if (character.TryGetComponent<TeamGrenadeState>(out var tearGasStock) &&
+                    tearGasStock.TearGasPrefab != null)
+                {
+                    title = $"TEAR GAS  {tearGasStock.TearGasRemaining} / {TeamGrenadeState.Capacity}";
+                    status = tearGasStock.TearGasRemaining == 0 ? "EMPTY" : throwHint;
+                }
+                else
+                {
+                    title = "TEAR GAS  --";
+                    status = "NOT CONFIGURED";
+                }
+                break;
+
+            case BodyControlModePanel.Equipment.Scope:
+                title = $"SCOPE  {character.ScopeRemaining} / {TeamCharacterNetworkController.ScopeCapacity}";
+                if (character.IsScopeActive)
+                    status = "ACTIVE";
+                else if (character.ScopeRemaining == 0)
+                    status = "EMPTY";
+                else
+                    status = BodyControlModePanel.UsesHand ? "VOICE TO USE" : "LMB TO USE";
                 break;
 
             default:
-                title = "SCOPE  --";
-                status = "NOT IMPLEMENTED";
-                break;
+                return;
         }
 
         if (character.Health == null || character.Health.IsDead)

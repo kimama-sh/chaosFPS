@@ -37,9 +37,38 @@ namespace ChaosFPS.Networking
         public ChaosTeam Team => synchronizedTeam;
         public PartRotationController PartRotation => partRotation;
         public LegMovement LegMovement => legMovement;
+        public Camera HeadCamera => headCamera;
         public BodyAim BodyAim => bodyAim;
         public BodyMapFireOrigin FireOrigin => fireOrigin;
         public CharacterHealth Health => health;
+
+        private double legControlsReversedUntil;
+
+        public bool AreLegControlsReversed => NetworkTime.time < legControlsReversedUntil;
+
+        [Server]
+        public void ServerApplyTearGas()
+        {
+            legControlsReversedUntil = NetworkTime.time + 3.0;
+        }
+        public const int ScopeCapacity = 2;
+        [SyncVar] private int scopeRemaining = ScopeCapacity;
+
+        public int ScopeRemaining => scopeRemaining;
+
+        [SyncVar] private double scopeActiveUntil;
+
+        public bool IsScopeActive => NetworkTime.time < scopeActiveUntil;
+
+        [Server]
+        public void ServerActivateScope()
+        {
+            if (IsScopeActive || scopeRemaining <= 0)
+                return;
+
+            scopeRemaining--;
+            scopeActiveUntil = NetworkTime.time + 3.0;
+        }
 
         private void Awake()
         {
@@ -185,6 +214,9 @@ namespace ChaosFPS.Networking
         [Server]
         public void ServerResetRoundState()
         {
+            legControlsReversedUntil = 0;
+            scopeActiveUntil = 0;
+            scopeRemaining = ScopeCapacity;
             if (partRotation != null)
             {
                 partRotation.SetHeadRotation(0f, 0f);
