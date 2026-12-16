@@ -30,6 +30,22 @@ public sealed class BodyFireRequest : NetworkBehaviour
                MatchRoundController.LocalRoundActive;
     }
 
+    public void RequestHeldEquipment(BodyControlModePanel.Equipment selected)
+    {
+        if (CanRequestWeaponAction())
+            CmdSetHeldEquipment(selected);
+    }
+
+    [Command]
+    private void CmdSetHeldEquipment(BodyControlModePanel.Equipment selected)
+    {
+        if (!System.Enum.IsDefined(typeof(BodyControlModePanel.Equipment), selected))
+            return;
+
+        if (TryGetServerWeapon(out _, out var shooter, out _))
+            shooter.ServerSetHeldEquipment(selected);
+    }
+
     public void RequestFire(Vector3 direction)
     {
         if (CanRequestWeaponAction())
@@ -105,6 +121,7 @@ public sealed class BodyFireRequest : NetworkBehaviour
         var projectile = Instantiate(prefab, origin.position, Quaternion.LookRotation(direction));
         projectile.ServerInitialize(direction, shooter, this);
         NetworkServer.Spawn(projectile.gameObject);
+        shooter.RpcPlayGrenadeThrow();
         TargetGrenadeResult(connectionToClient, true, tearGas ? "Tear gas thrown" : "Grenade thrown");
     }
 
@@ -163,6 +180,7 @@ public sealed class BodyFireRequest : NetworkBehaviour
         ball.ServerInitialize(direction, shooter, stock.ZonePrefab);
         NetworkServer.Spawn(ball.gameObject);
         stock.ServerConsume();
+        shooter.RpcPlayGrenadeThrow();
         Debug.Log($"[Mud] Thrown by {shooter.Team}; remaining {stock.Remaining}/2", this);
         TargetMudResult(connectionToClient, "Mud ball thrown");
     }
@@ -203,10 +221,11 @@ public sealed class BodyFireRequest : NetworkBehaviour
     [Command]
     private void CmdRequestReload()
     {
-        if (!TryGetServerWeapon(out _, out _, out var weapon))
+        if (!TryGetServerWeapon(out _, out var shooter, out var weapon) ||
+            !weapon.ServerTryStartReload())
             return;
 
-        weapon.ServerTryStartReload();
+        shooter.RpcPlayShotgunReload();
     }
 
     [Command]
@@ -240,6 +259,8 @@ public sealed class BodyFireRequest : NetworkBehaviour
         // 탄약, 장전 상태, 발사 간격은 팀 무기에서 확인.
         if (!weapon.ServerTryConsumeShot())
             return;
+
+        shooter.RpcPlayShotgunFire();
 
         direction.Normalize();
 

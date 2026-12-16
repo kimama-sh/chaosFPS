@@ -32,6 +32,14 @@ namespace ChaosFPS.Body
 
         public override void OnStartServer() => ServerResetGrenades();
 
+        [ClientRpc]
+        public void RpcPlayExplosion(Vector3 center, float radius, bool tearGas)
+        {
+            var prefab = tearGas ? tearGasPrefab : grenadePrefab;
+            if (prefab != null)
+                prefab.PlayExplosionEffect(center, radius);
+        }
+
         public override void OnStartClient()
         {
             RegisterPrefab(grenadePrefab);

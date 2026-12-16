@@ -193,7 +193,10 @@ public class RoleCameraController : MonoBehaviour
             }
 
             SetCamera(bodyCamera, false);
+            if (teamBodyAim != null && teamBodyAim != teamAim)
+                teamBodyAim.SetLocalWeaponView(false);
             teamBodyAim = teamAim;
+            teamBodyAim.SetLocalWeaponView(true);
             teamBodyAim.SetAim(new Vector2(0.5f, 0.5f));
             bodyCamera = teamCamera;
             teamBodyViewActive = true;
@@ -207,6 +210,8 @@ public class RoleCameraController : MonoBehaviour
         SetCamera(bodyCamera, false);
         bodyCamera = previousBodyCamera;
         previousBodyCamera = null;
+        if (teamBodyAim != null)
+            teamBodyAim.SetLocalWeaponView(false);
         teamBodyAim = null;
         teamBodyViewActive = false;
         bodyHandInput?.StopTracking();

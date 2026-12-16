@@ -52,6 +52,9 @@ public sealed class BodyControlModePanel : MonoBehaviour
     private static void Toggle(Equipment item)
     {
         Selected = Selected == item ? Equipment.Gun : item;
+        if (NetworkClient.localPlayer != null &&
+            NetworkClient.localPlayer.TryGetComponent<BodyFireRequest>(out var weapon))
+            weapon.RequestHeldEquipment(Selected);
     }
 
     public static void ReadHandSelection(BodyHandInput.HandGesture gesture)

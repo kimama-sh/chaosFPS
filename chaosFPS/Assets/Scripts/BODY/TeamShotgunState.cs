@@ -31,6 +31,8 @@ namespace ChaosFPS.Body
             ? System.Math.Max(0, reloadEndsAt - NetworkTime.time)
             : 0;
 
+        public float ReloadProgress => Mathf.Clamp01(1f - (float)(ReloadRemaining / ReloadDuration));
+
         private void Awake()
         {
             character = GetComponent<TeamCharacterNetworkController>();
