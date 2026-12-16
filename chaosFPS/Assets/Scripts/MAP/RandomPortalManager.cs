@@ -7,7 +7,6 @@ public class RandomPortalManager : MonoBehaviour
 {
     [Header("Map References")]
     [SerializeField] private MapZoneMapData mapData;
-    [SerializeField] private MapZoneProgressionTest zoneProgression;
 
     [Header("Portal Settings")]
     [SerializeField] private bool allowBannedZone = true;
@@ -24,7 +23,7 @@ public class RandomPortalManager : MonoBehaviour
     private void FixedUpdate()
     {
         // 클라이언트에서는 포탈 이동을 처리하지 않음
-        if (NetworkClient.active && !NetworkServer.active)
+        if (!NetworkServer.active)
             return;
 
         // 온라인에서는 서버가 라운드 상태를 확인
@@ -50,19 +49,8 @@ public class RandomPortalManager : MonoBehaviour
         if (mapData == null)
             return;
 
-        if (!allowBannedZone)
-        {
-            if (NetworkServer.active)
-            {
-                if (NetworkZoneProgression.Instance == null)
-                    return;
-            }
-            else
-            {
-                if (zoneProgression == null)
-                    return;
-            }
-        }
+        if (!allowBannedZone && NetworkZoneProgression.Instance == null)
+            return;
 
         Physics.SyncTransforms();
 
@@ -150,19 +138,8 @@ public class RandomPortalManager : MonoBehaviour
         if (allowBannedZone)
             return false;
 
-        // 온라인 금지구역 확인
-        if (NetworkServer.active)
-        {
-            NetworkZoneProgression progression =
-                NetworkZoneProgression.Instance;
-
-            return progression == null ||
-                progression.IsZoneActive(zone);
-        }
-
-        // 오프라인 금지구역 확인
-        return zoneProgression == null ||
-            zoneProgression.IsZoneActive(zone);
+        NetworkZoneProgression progression = NetworkZoneProgression.Instance;
+        return progression == null || progression.IsZoneActive(zone);
     }
 
     private void Warp(

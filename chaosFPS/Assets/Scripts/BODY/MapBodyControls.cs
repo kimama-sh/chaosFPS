@@ -112,9 +112,9 @@ namespace ChaosFPS.Body
 
             float turn =
 
-                (Input.GetKey(KeyCode.L) ? 1f : 0f)
+                (Input.GetKey(KeyCode.E) ? 1f : 0f)
 
-                - (Input.GetKey(KeyCode.J) ? 1f : 0f);
+                - (Input.GetKey(KeyCode.Q) ? 1f : 0f);
 
 
 
@@ -517,6 +517,7 @@ namespace ChaosFPS.Body
         private void OnGUI()
 
         {
+            GameUiFont.ApplyToGui();
 
             if (!bodyView)
 
@@ -528,9 +529,9 @@ namespace ChaosFPS.Body
 
             GUI.Label(new Rect(12, 12, 540, 24), showHandTestHint
 
-                ? "J / L: Turn   Index: Aim   Click / Space: Fire"
+                ? "Q / E: Turn   Index: Aim   Click / Space: Fire"
 
-                : "J / L: Turn   Click / Space: Fire");
+                : "Q / E: Turn   Click / Space: Fire");
 
             GUI.Label(new Rect(12, 36, 540, 24), shotResult ?? "Ready");
 

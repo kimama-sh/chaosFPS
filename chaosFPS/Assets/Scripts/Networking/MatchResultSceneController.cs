@@ -1,7 +1,6 @@
-using ChaosFPS.Body;
+using System.Collections.Generic;
 using Mirror;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace ChaosFPS.Networking
 {
@@ -11,253 +10,170 @@ namespace ChaosFPS.Networking
         [SerializeField, Min(0f)]
         private float returnDelaySeconds = 10f;
 
+        private static readonly Color TeamAColor = new Color32(73, 211, 224, 255);
+        private static readonly Color TeamBColor = new Color32(244, 155, 88, 255);
+        private readonly HashSet<NetworkConnectionToClient> readyPlayers =
+            new HashSet<NetworkConnectionToClient>();
+
         private float returnAt;
         private bool returnScheduled;
-        private bool showingOfflineResult;
-
-        private GUIStyle panelStyle;
-        private GUIStyle titleStyle;
-        private GUIStyle scoreStyle;
-        private GUIStyle noteStyle;
-        private Texture2D panelTexture;
+        private bool localReady;
+        private GUIStyle labelStyle;
+        private Texture2D panel;
+        private Texture2D button;
+        private Texture2D background;
 
         private void Start()
         {
             if (NetworkServer.active)
             {
-                ScheduleReturn();
-                return;
+                returnAt = Time.unscaledTime + returnDelaySeconds;
+                returnScheduled = true;
             }
 
-            if (!NetworkClient.active &&
-                global::OfflineRoundFlowTest.HasOfflineMatchResult)
+            if (NetworkClient.active)
             {
-                showingOfflineResult = true;
-                ScheduleReturn();
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+                panel = Resources.Load<Texture2D>("Lobby/ResultPanel");
+                button = Resources.Load<Texture2D>("Lobby/ResultButton");
+                background = Resources.Load<Texture2D>("Lobby/LobbyBackground");
             }
+        }
+
+        internal void ServerMarkReady(NetworkConnectionToClient connection)
+        {
+            if (NetworkServer.active && returnScheduled && connection != null)
+                readyPlayers.Add(connection);
         }
 
         private void Update()
         {
-            if (!returnScheduled ||
-                Time.unscaledTime < returnAt)
+            if (!returnScheduled || !NetworkServer.active)
                 return;
 
-            if (NetworkServer.active)
-            {
+            if (Time.unscaledTime >= returnAt || AllPlayersReady())
                 ReturnOnlinePlayersToLobby();
-                return;
+        }
+
+        private bool AllPlayersReady()
+        {
+            bool hasPlayers = false;
+            foreach (NetworkConnectionToClient connection in NetworkServer.connections.Values)
+            {
+                if (connection.identity == null)
+                    continue;
+
+                hasPlayers = true;
+                if (!readyPlayers.Contains(connection))
+                    return false;
             }
 
-            if (!NetworkClient.active && showingOfflineResult)
-            {
-                returnScheduled = false;
-                SceneManager.LoadScene(MatchSceneNames.Lobby);
-            }
+            return hasPlayers;
         }
 
         private void ReturnOnlinePlayersToLobby()
         {
+            returnScheduled = false;
             NetworkManager manager = NetworkManager.singleton;
-
             if (manager == null)
             {
-                Debug.LogError(
-                    "[MatchResult] NetworkManager.singleton¿ª √£¡ˆ ∏¯«ﬂΩ¿¥œ¥Ÿ."
-                );
-                returnScheduled = false;
+                Debug.LogError("[MatchResult] NetworkManager is missing.", this);
                 return;
             }
 
-            returnScheduled = false;
-
             foreach (NetworkIdentity identity in NetworkServer.spawned.Values)
             {
-                if (identity == null)
-                    continue;
-
-                NetworkPlayerRoleState player =
-                    identity.GetComponent<NetworkPlayerRoleState>();
-
-                if (player != null)
+                if (identity != null && identity.TryGetComponent(out NetworkPlayerRoleState player))
                     player.ServerResetForLobby();
             }
 
             manager.ServerChangeScene(MatchSceneNames.Lobby);
         }
 
-        private void ScheduleReturn()
-        {
-            returnAt = Time.unscaledTime + returnDelaySeconds;
-            returnScheduled = true;
-        }
-
         private void OnGUI()
         {
-            bool showOnlineResult = NetworkClient.active;
-            bool showOfflineResult =
-                !NetworkServer.active &&
-                !NetworkClient.active &&
-                global::OfflineRoundFlowTest.HasOfflineMatchResult;
-
-            if (!showOnlineResult && !showOfflineResult)
+            if (!NetworkClient.active)
                 return;
 
-            EnsureStyles();
+            GameUiFont.ApplyToGui();
+            if (labelStyle == null)
+            {
+                labelStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontStyle = FontStyle.Bold
+                };
+            }
 
-            float scale = Mathf.Clamp(Screen.height / 900f, 0.72f, 1.15f);
+            var screen = new Rect(0f, 0f, Screen.width, Screen.height);
+            if (background != null)
+                GUI.DrawTexture(screen, background, ScaleMode.ScaleAndCrop);
+            Color previousColor = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.47f);
+            GUI.DrawTexture(screen, Texture2D.whiteTexture);
+            GUI.color = previousColor;
+
+            float scale = Mathf.Min(Screen.width / 1600f, Screen.height / 900f);
+            if (scale <= 0f)
+                return;
+
             Matrix4x4 previousMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            GUI.BeginGroup(new Rect((Screen.width / scale - 960f) * 0.5f,
+                (Screen.height / scale - 510f) * 0.5f, 960f, 510f));
 
-            const float width = 620f;
-            const float height = 300f;
+            DrawResult();
 
-            Rect rect = new Rect(
-                (Screen.width / scale - width) * 0.5f,
-                (Screen.height / scale - height) * 0.5f,
-                width,
-                height
-            );
-
-            GUI.Box(rect, GUIContent.none, panelStyle);
-
-            string title = "MATCH RESULT";
-            string score = "∞·∞˙∏¶ ∫“∑Øø¿¥¬ ¡ﬂ...";
-            string note = "¿·Ω√ »ƒ ∆¿ º±≈√ »≠∏È¿∏∑Œ µπæ∆∞©¥œ¥Ÿ.";
-
-            if (showOfflineResult)
-            {
-                int winner = global::OfflineRoundFlowTest.OfflineMatchWinner;
-
-                title = $"TEAM {TeamName(winner)} WINS";
-                int teamAWins = global::OfflineRoundFlowTest.OfflineTeamAWins;
-                int teamBWins = global::OfflineRoundFlowTest.OfflineTeamBWins;
-
-                title = $"TEAM {TeamName(winner)} WINS";
-                score = $"TEAM A   {teamAWins}  -  {teamBWins}   TEAM B";
-                note = "ø¿«¡∂Û¿Œ ≈◊Ω∫∆Æ ∞·∞˙¿‘¥œ¥Ÿ. ¿·Ω√ »ƒ ∑Œ∫Ò∑Œ µπæ∆∞©¥œ¥Ÿ.";
-
-                note = "ø¿«¡∂Û¿Œ ≈◊Ω∫∆Æ ∞·∞˙¿‘¥œ¥Ÿ. ¿·Ω√ »ƒ ∑Œ∫Ò∑Œ µπæ∆∞©¥œ¥Ÿ.";
-            }
-            else
-            {
-                NetworkPlayerRoleState local = GetLocalPlayerState();
-
-                if (local != null && local.HasMatchResult)
-                {
-                    bool won = local.Team == local.MatchWinner;
-
-                    title = won ? "VICTORY" : "DEFEAT";
-                    score =
-                        $"TEAM A   {local.ResultTeamAWins}  -  " +
-                        $"{local.ResultTeamBWins}   TEAM B";
-
-                    note = local.MatchWinner == ChaosTeam.TeamA
-                        ? "TEAM A∞° ∏≈ƒ°ø°º≠ Ω¬∏Æ«ﬂΩ¿¥œ¥Ÿ."
-                        : "TEAM B∞° ∏≈ƒ°ø°º≠ Ω¬∏Æ«ﬂΩ¿¥œ¥Ÿ.";
-                }
-            }
-
-            GUI.Label(
-                new Rect(rect.x + 30f, rect.y + 45f, width - 60f, 55f),
-                title,
-                titleStyle
-            );
-
-            GUI.Label(
-                new Rect(rect.x + 30f, rect.y + 125f, width - 60f, 55f),
-                score,
-                scoreStyle
-            );
-
-            GUI.Label(
-                new Rect(rect.x + 30f, rect.y + 220f, width - 60f, 35f),
-                note,
-                noteStyle
-            );
-
+            GUI.EndGroup();
             GUI.matrix = previousMatrix;
         }
 
-        private static NetworkPlayerRoleState GetLocalPlayerState()
+        private void DrawResult()
         {
-            NetworkIdentity localPlayer = NetworkClient.localPlayer;
+            var frame = new Rect(0f, 0f, 960f, 510f);
+            if (panel != null)
+                GUI.DrawTexture(frame, panel);
+            else
+                GUI.Box(frame, GUIContent.none);
 
-            return localPlayer != null
-                ? localPlayer.GetComponent<NetworkPlayerRoleState>()
-                : null;
-        }
-
-        private static string TeamName(int team)
-        {
-            if (team == 1)
-                return "A";
-
-            if (team == 2)
-                return "B";
-
-            return "-";
-        }
-
-        private void EnsureStyles()
-        {
-            if (panelStyle != null)
+            NetworkIdentity localIdentity = NetworkClient.localPlayer;
+            if (localIdentity == null ||
+                !localIdentity.TryGetComponent(out NetworkPlayerRoleState local) || !local.HasMatchResult)
+            {
+                DrawLabel(new Rect(0f, 50f, 960f, 110f), "Í≤∞Í≥º Î∂àÎü¨Ïò§Îäî Ï§ë", 55, Color.white);
                 return;
+            }
 
-            panelTexture = MakeTexture(new Color32(18, 22, 28, 245));
+            bool hasTeam = local.Team == ChaosTeam.TeamA || local.Team == ChaosTeam.TeamB;
+            string title = hasTeam ? (local.Team == local.MatchWinner ? "ÏµúÏ¢Ö ÏäπÎ¶¨" : "ÏµúÏ¢Ö Ìå®Î∞∞") : "Îß§Ïπò Í≤∞Í≥º";
+            Color titleColor = local.Team == ChaosTeam.TeamA ? TeamAColor :
+                local.Team == ChaosTeam.TeamB ? TeamBColor : Color.white;
+            DrawLabel(new Rect(0f, 38f, 960f, 122f), title, 82, titleColor);
+            DrawLabel(new Rect(86f, 184f, 255f, 132f), "TEAM A", 69, TeamAColor);
+            DrawLabel(new Rect(345f, 184f, 111f, 132f), local.ResultTeamAWins.ToString(), 124, TeamAColor);
+            DrawLabel(new Rect(453f, 184f, 54f, 132f), ":", 105, Color.white);
+            DrawLabel(new Rect(504f, 184f, 111f, 132f), local.ResultTeamBWins.ToString(), 124, TeamBColor);
+            DrawLabel(new Rect(619f, 184f, 255f, 132f), "TEAM B", 69, TeamBColor);
 
-            panelStyle = new GUIStyle(GUI.skin.box);
-            panelStyle.normal.background = panelTexture;
-            panelStyle.border = new RectOffset(1, 1, 1, 1);
+            var back = new Rect(310f, 376f, 340f, 72f);
+            if (button != null)
+                GUI.DrawTexture(back, button);
 
-            titleStyle = new GUIStyle(GUI.skin.label)
+            if (!localReady && GUI.Button(back, GUIContent.none, button != null ? GUIStyle.none : GUI.skin.button))
             {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 34,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color32(135, 232, 172, 255) }
-            };
+                localReady = true;
+                local.CmdReadyToReturnToLobby();
+            }
 
-            scoreStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 25,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color32(237, 243, 240, 255) }
-            };
-
-            noteStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 16,
-                normal = { textColor = new Color32(155, 173, 177, 255) }
-            };
+            DrawLabel(back, localReady ? "Îã§Î•∏ Ï∞∏Í∞ÄÏûê ÎåÄÍ∏∞ Ï§ë" : "Î°úÎπÑÎ°ú ÎèåÏïÑÍ∞ÄÍ∏∞", 33, Color.white);
         }
 
-        private Texture2D MakeTexture(Color color)
+        private void DrawLabel(Rect rect, string text, int size, Color color)
         {
-            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-            texture.SetPixel(0, 0, color);
-            texture.Apply();
-            texture.hideFlags = HideFlags.HideAndDontSave;
-            return texture;
-        }
-
-        private static string TeamName(ChaosTeam team)
-        {
-            if (team == ChaosTeam.TeamA)
-                return "A";
-
-            if (team == ChaosTeam.TeamB)
-                return "B";
-
-            return "-";
-        }
-
-        private void OnDestroy()
-        {
-            if (panelTexture != null)
-                Destroy(panelTexture);
+            labelStyle.fontSize = size;
+            labelStyle.normal.textColor = color;
+            GUI.Label(rect, text, labelStyle);
         }
     }
 }

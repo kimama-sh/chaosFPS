@@ -17,7 +17,7 @@ namespace ChaosFPS.Networking
     [DisallowMultipleComponent]
     public sealed partial class MatchRoundController : NetworkBehaviour
     {
-        private const int WinsToWinMatch = 2;
+        public const int WinsToWinMatch = 2;
         private const float IntermissionSeconds = 10f;
 
         public static MatchRoundController Instance { get; private set; }
@@ -50,7 +50,7 @@ namespace ChaosFPS.Networking
 
         private int appliedTerrainSeed;
 
-        private float transitionAt;
+        [SyncVar] private double transitionAt;
 
         private TeamCharacterNetworkController teamACharacter;
         private TeamCharacterNetworkController teamBCharacter;
@@ -72,6 +72,8 @@ namespace ChaosFPS.Networking
         public int TeamBWins => teamBWins;
         public ChaosTeam LastRoundWinner => lastRoundWinner;
         public ChaosTeam MatchWinner => matchWinner;
+        public int IntermissionSecondsRemaining =>
+            Mathf.Max(0, Mathf.CeilToInt((float)(transitionAt - NetworkTime.time)));
 
         private void Awake()
         {
@@ -118,7 +120,7 @@ namespace ChaosFPS.Networking
                     break;
 
                 case MatchRoundFlowState.Intermission:
-                    if (Time.unscaledTime >= transitionAt)
+                    if (NetworkTime.time >= transitionAt)
                         TryBeginRound();
                     break;
             }
@@ -126,6 +128,14 @@ namespace ChaosFPS.Networking
 
         private bool AreAllPlayersReadyToStart()
         {
+#if UNITY_EDITOR
+            if (NetworkServer.connections.Count == 1 &&
+                NetworkServer.localConnection?.identity != null &&
+                NetworkServer.localConnection.identity.TryGetComponent(out NetworkPlayerRoleState local) &&
+                local.IsSoloDebugMatch && local.IsMatchStarted)
+                return true;
+#endif
+
             int playerCount = 0;
             bool hasTeamA = false;
             bool hasTeamB = false;
@@ -262,7 +272,7 @@ namespace ChaosFPS.Networking
             {
                 flowState = MatchRoundFlowState.Intermission;
                 transitionAt =
-                    Time.unscaledTime + IntermissionSeconds;
+                    NetworkTime.time + IntermissionSeconds;
 
                 Debug.Log(
                     $"[Round {roundNumber}] {lastRoundWinner} won. " +

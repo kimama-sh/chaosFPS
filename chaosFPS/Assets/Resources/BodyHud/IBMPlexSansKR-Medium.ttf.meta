@@ -1,0 +1,12 @@
+fileFormatVersion: 2
+guid: f44380bfb3e945c9b450c6e2ba0c9dfe
+TrueTypeFontImporter:
+  serializedVersion: 4
+  fontSize: 16
+  fontName: IBM Plex Sans KR
+  fontNames:
+  - IBM Plex Sans KR
+  fontRenderingMode: 0
+  forceTextureCase: -2
+  includeFontData: 1
+  fallbackFontReferences: []

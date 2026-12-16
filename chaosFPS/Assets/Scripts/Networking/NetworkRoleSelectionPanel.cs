@@ -59,6 +59,10 @@ namespace ChaosFPS.Networking
 
         private void OnGUI()
         {
+            GameUiFont.ApplyToGui();
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == MatchSceneNames.Lobby)
+                return;
+
             if (!NetworkClient.active || !NetworkClient.isConnected)
                 return;
 

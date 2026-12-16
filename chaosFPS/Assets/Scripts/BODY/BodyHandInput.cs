@@ -173,6 +173,7 @@ public sealed class BodyHandInput : MonoBehaviour
 
     private void OnGUI()
     {
+        GameUiFont.ApplyToGui();
         if (!showGestureDebug || !isActiveAndEnabled || landmarker == null)
             return;
 

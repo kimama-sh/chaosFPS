@@ -57,6 +57,7 @@ namespace ChaosFPS.Body
 
         private void OnGUI()
         {
+            GameUiFont.ApplyToGui();
             if (NetworkTime.time >= blindUntil || !MatchRoundController.LocalRoundActive) return;
             var identity = NetworkClient.localPlayer;
             if (identity == null || !identity.TryGetComponent<NetworkPlayerRoleState>(out var player) ||

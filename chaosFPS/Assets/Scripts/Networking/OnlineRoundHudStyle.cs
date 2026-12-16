@@ -38,7 +38,7 @@ public sealed class OnlineRoundHudStyle : MonoBehaviour
 
     private void Awake()
     {
-        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        font = GameUiFont.Default;
         BuildUi();
     }
 
@@ -192,7 +192,11 @@ public sealed class OnlineRoundHudStyle : MonoBehaviour
         MatchRoundFlowState state = controller.State;
         bool inRoundFlow = state != MatchRoundFlowState.WaitingForMatch;
 
-        scorePanel.SetActive(inRoundFlow);
+        var local = NetworkClient.localPlayer;
+        bool roleHasScore = local != null &&
+            local.TryGetComponent<NetworkPlayerRoleState>(out var player) &&
+            player.IsMatchStarted && player.Role != PlayerRole.Unassigned;
+        scorePanel.SetActive(inRoundFlow && !roleHasScore);
         intermissionPanel.SetActive(state == MatchRoundFlowState.Intermission);
         resultOverlay.SetActive(state == MatchRoundFlowState.MatchResult);
 

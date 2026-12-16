@@ -235,10 +235,10 @@ namespace ChaosFPS.Networking
                 role == PlayerRole.Head &&
                 MatchRoundController.LocalRoundActive)
             {
-                if (Input.GetKey(KeyCode.LeftArrow))
+                if (Input.GetKey(KeyCode.Q))
                     yawInput -= 1f;
 
-                if (Input.GetKey(KeyCode.RightArrow))
+                if (Input.GetKey(KeyCode.E))
                     yawInput += 1f;
             }
 
@@ -301,10 +301,10 @@ namespace ChaosFPS.Networking
                 localBodyView != null &&
                 !NetworkLobbyPanel.IsTyping)
             {
-                if (Input.GetKey(KeyCode.J))
+                if (Input.GetKey(KeyCode.Q))
                     input -= 1f;
 
-                if (Input.GetKey(KeyCode.L))
+                if (Input.GetKey(KeyCode.E))
                     input += 1f;
             }
 
@@ -545,6 +545,42 @@ namespace ChaosFPS.Networking
             ServerClearInputs();
         }
 
+#if UNITY_EDITOR
+        public bool IsSoloDebugMatch { get; private set; }
+
+        public bool ServerStartSoloDebugMatch(PlayerRole initialRole)
+        {
+            NetworkManager manager = NetworkManager.singleton;
+            if (!isServer || !isLocalPlayer || matchStarted ||
+                manager == null || manager.maxConnections != 1 ||
+                NetworkServer.connections.Count != 1 ||
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != MatchSceneNames.Lobby ||
+                !IsSelectableRole(initialRole))
+                return false;
+
+            IsSoloDebugMatch = true;
+            team = ChaosTeam.TeamA;
+            role = initialRole;
+            ServerClearInputs();
+            ServerClearMatchResult();
+            matchStarted = true;
+            manager.ServerChangeScene(MatchSceneNames.Game);
+            return true;
+        }
+
+        public void ServerSetSoloDebugRole(ChaosTeam debugTeam, PlayerRole debugRole)
+        {
+            if (!isServer || !isLocalPlayer || !IsSoloDebugMatch || !matchStarted ||
+                (debugTeam != ChaosTeam.TeamA && debugTeam != ChaosTeam.TeamB) ||
+                !IsSelectableRole(debugRole))
+                return;
+
+            ServerClearInputs();
+            team = debugTeam;
+            role = debugRole;
+        }
+#endif
+
         public void RequestStartMatch()
         {
             if (isLocalPlayer)
@@ -560,45 +596,12 @@ namespace ChaosFPS.Networking
 
             ServerPlayers.RemoveAll(player => player == null);
 
-            // 개발자용 2인 테스트 조건
-            bool isTwoPlayerTest =
-                TwoPlayerTestSettings.Enabled &&
-                ServerPlayers.Count == 2 &&
-                CountTeam(ChaosTeam.TeamA) == 1 &&
-                CountTeam(ChaosTeam.TeamB) == 1;
-
-            if (isTwoPlayerTest)
-            {
-                foreach (NetworkPlayerRoleState player in ServerPlayers)
-                {
-                    if (player.role != PlayerRole.Legs)
-                        return;
-                }
-            }
-            else
-            {
-                // 기존 6인 게임 시작 조건
-                if (ServerPlayers.Count != MaxPlayers)
-                    return;
-
-                int teamACount = CountTeam(ChaosTeam.TeamA);
-                int teamBCount = CountTeam(ChaosTeam.TeamB);
-
-                if (teamACount != PlayersPerTeam ||
-                    teamBCount != PlayersPerTeam)
-                    return;
-
-                foreach (NetworkPlayerRoleState player in ServerPlayers)
-                {
-                    if (player.team != ChaosTeam.TeamA &&
-                        player.team != ChaosTeam.TeamB)
-                        return;
-                }
-
-                if (!ServerHasCompleteRoleSet(ChaosTeam.TeamA) ||
-                    !ServerHasCompleteRoleSet(ChaosTeam.TeamB))
-                    return;
-            }
+            if (ServerPlayers.Count != MaxPlayers ||
+                CountTeam(ChaosTeam.TeamA) != PlayersPerTeam ||
+                CountTeam(ChaosTeam.TeamB) != PlayersPerTeam ||
+                !ServerHasCompleteRoleSet(ChaosTeam.TeamA) ||
+                !ServerHasCompleteRoleSet(ChaosTeam.TeamB))
+                return;
 
             NetworkManager manager = NetworkManager.singleton;
 
@@ -617,9 +620,6 @@ namespace ChaosFPS.Networking
                 player.ServerClearMatchResult();
                 player.matchStarted = true;
             }
-
-            if (isTwoPlayerTest)
-                Debug.Log("[Lobby] Starting two-player test.");
 
             Debug.Log("[Lobby] Loading match scene.");
 
@@ -689,9 +689,21 @@ namespace ChaosFPS.Networking
             resultTeamBWins = teamBWins;
         }
 
+        [Command]
+        public void CmdReadyToReturnToLobby()
+        {
+            if (!hasMatchResult)
+                return;
+
+            FindObjectOfType<MatchResultSceneController>()?.ServerMarkReady(connectionToClient);
+        }
+
         [Server]
         public void ServerResetForLobby()
         {
+#if UNITY_EDITOR
+            IsSoloDebugMatch = false;
+#endif
             Debug.Log($"[TEST] ServerResetForLobby: {gameObject.name}, Team={team}, Role={role}, Started={matchStarted}");
 
             // ���� �����Ѵ�. ���Ұ� ��ġ ���¸� �ٽ� ������ �� �ֵ��� �ʱ�ȭ�Ѵ�.

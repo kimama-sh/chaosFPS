@@ -12,18 +12,15 @@ namespace ChaosFPS.Networking
 
         private static readonly Color Shell = new Color32(18, 25, 30, 255);
         private static readonly Color Surface = new Color32(30, 40, 47, 255);
-        private static readonly Color Stroke = new Color32(53, 69, 77, 255);
         private static readonly Color Ink = new Color32(237, 243, 240, 255);
         private static readonly Color Muted = new Color32(161, 179, 181, 255);
         private static readonly Color Mint = new Color32(135, 232, 172, 255);
-        private static readonly Color ActiveSurface = new Color32(33, 70, 53, 255);
         private static readonly Color Amber = new Color32(234, 189, 117, 255);
 
         private static NetworkLobbyPanel activePanel;
 
         private Canvas canvas;
         private RectTransform panel;
-        private RectTransform reopen;
         private Font font;
         private InputField addressField;
         private InputField portField;
@@ -32,8 +29,8 @@ namespace ChaosFPS.Networking
         private Text disconnectLabel;
         private Image statusDot;
         private Button disconnect;
-        private Card host;
-        private Card client;
+        private Button host;
+        private Button client;
         private NetworkManagerMode previousMode;
 
         public static bool IsActive => activePanel != null;
@@ -44,20 +41,14 @@ namespace ChaosFPS.Networking
              activePanel.portField.isFocused);
 
         public static bool BlocksAim(Vector2 pointer) =>
-            IsActive &&
-            RectTransformUtility.RectangleContainsScreenPoint(
-                activePanel.panel.gameObject.activeSelf
-                    ? activePanel.panel
-                    : activePanel.reopen,
-                pointer
-            );
+            IsActive && RectTransformUtility.RectangleContainsScreenPoint(activePanel.panel, pointer);
 
         private void Awake()
         {
             if (manager == null)
                 manager = NetworkManager.singleton;
 
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font = GameUiFont.Default;
             BuildPanel();
         }
 
@@ -95,9 +86,6 @@ namespace ChaosFPS.Networking
             {
                 feedback.text = offline ? "Session closed" : "";
 
-                if (offline)
-                    SetOpen(true);
-
                 previousMode = mode;
             }
 
@@ -122,19 +110,9 @@ namespace ChaosFPS.Networking
             portField.interactable =
                 offline && manager.transport is PortTransport;
 
-            host.Set(
-                offline,
-                mode == NetworkManagerMode.Host,
-                "Create session"
-            );
-
-            client.Set(
-                offline,
-                mode == NetworkManagerMode.ClientOnly &&
-                NetworkClient.isConnected,
-                connecting ? "Connecting..." : "Join session"
-            );
-
+            host.gameObject.SetActive(offline);
+            client.gameObject.SetActive(offline);
+            disconnect.gameObject.SetActive(!offline);
             disconnect.interactable = !offline;
             disconnectLabel.text =
                 connecting ? "Cancel connection" : "Disconnect";
@@ -204,18 +182,6 @@ namespace ChaosFPS.Networking
             }
         }
 
-        private void SetOpen(bool open)
-        {
-            if (!open)
-            {
-                addressField.DeactivateInputField();
-                portField.DeactivateInputField();
-            }
-
-            panel.gameObject.SetActive(open);
-            reopen.gameObject.SetActive(!open);
-        }
-
         private void BuildPanel()
         {
             var holder = new GameObject(
@@ -240,232 +206,59 @@ namespace ChaosFPS.Networking
             RectTransform canvasRect =
                 (RectTransform)holder.transform;
 
-            // 기존 487px 높이에서 역할 UI를 제거해 패널을 축소한다.
-            panel = Plate(
-                canvasRect,
-                "Network Lobby",
-                0,
-                0,
-                536,
-                350,
-                Shell
-            ).rectTransform;
+            BuildBackground(canvasRect);
+            Image connectionPanel = Plate(canvasRect, "Connection panel", 0, 0, 548, 116, Shell);
+            ApplyArtwork(connectionPanel, LobbyArtwork.PanelSprite);
+            panel = connectionPanel.rectTransform;
+            panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0f);
+            panel.pivot = new Vector2(0.5f, 0f);
+            panel.anchoredPosition = new Vector2(-48f, 26f);
 
-            PinRight(panel, 32, 29);
+            statusDot = Plate(panel, "Connection indicator", 335, 23, 9, 9, Muted);
+            connectionState = Label(panel, "OFFLINE", 352, 12, 170, 30, 19, Muted, true);
+            Label(panel, "SERVER ADDRESS", 20, 15, 198, 25, 18, Ink, true);
+            Label(panel, "PORT", 232, 15, 80, 25, 18, Ink, true);
+            addressField = Field("Server address", 20, 45, 198,
+                manager != null ? manager.networkAddress : "127.0.0.1", false);
+            portField = Field("Port", 232, 45, 82,
+                manager != null && manager.transport is PortTransport transport
+                    ? transport.Port.ToString(CultureInfo.InvariantCulture)
+                    : "7777", true);
 
-            Plate(panel, "Left rail", 0, 0, 4, 350, Mint);
-            Plate(panel, "Header divider", 22, 66, 492, 1, Stroke);
-
-            Label(panel, "LOBBY", 23, 17, 220, 36, 31, Ink, true);
-
-            statusDot = Plate(
-                panel,
-                "Connection indicator",
-                372,
-                33,
-                8,
-                8,
-                Muted
-            );
-
-            connectionState = Label(
-                panel,
-                "OFFLINE",
-                391,
-                24,
-                122,
-                26,
-                16,
-                Muted,
-                true
-            );
-
-            host = MakeCard(
-                "HOST",
-                22,
-                83,
-                240,
-                72,
-                () => StartConnection(true)
-            );
-
-            client = MakeCard(
-                "CLIENT",
-                274,
-                83,
-                240,
-                72,
-                () => StartConnection(false)
-            );
-
-            Label(
-                panel,
-                "SERVER ADDRESS",
-                23,
-                168,
-                360,
-                16,
-                12,
-                Muted,
-                true
-            );
-
-            Label(
-                panel,
-                "PORT",
-                396,
-                168,
-                116,
-                16,
-                12,
-                Muted,
-                true
-            );
-
-            addressField = Field(
-                "Server address",
-                22,
-                188,
-                360,
-                manager != null
-                    ? manager.networkAddress
-                    : "127.0.0.1",
-                false
-            );
-
-            portField = Field(
-                "Port",
-                396,
-                188,
-                118,
-                manager != null &&
-                manager.transport is PortTransport transport
-                    ? transport.Port.ToString(
-                        CultureInfo.InvariantCulture
-                    )
-                    : "7777",
-                true
-            );
-
-            Plate(panel, "Footer divider", 22, 240, 492, 1, Stroke);
-
-            feedback = Label(
-                panel,
-                "",
-                22,
-                244,
-                492,
-                20,
-                13,
-                Amber,
-                false,
-                TextAnchor.MiddleCenter
-            );
-
-            disconnect = SmallButton(
-                panel,
-                "Disconnect",
-                371,
-                270,
-                143,
-                32,
-                StopConnection,
-                Surface
-            );
-
+            host = SmallButton(panel, "HOST", 334, 45, 91, 36, () => StartConnection(true), Surface);
+            client = SmallButton(panel, "CLIENT", 435, 45, 91, 36, () => StartConnection(false), Surface);
+            disconnect = SmallButton(panel, "DISCONNECT", 334, 45, 192, 36, StopConnection, Surface);
             disconnectLabel = disconnect.GetComponentInChildren<Text>();
-
-            SmallButton(
-                panel,
-                "×   Close panel",
-                22,
-                315,
-                492,
-                24,
-                () => SetOpen(false),
-                Shell
-            );
-
-            reopen = (RectTransform)SmallButton(
-                canvasRect,
-                "Lobby",
-                0,
-                0,
-                102,
-                41,
-                () => SetOpen(true),
-                Shell
-            ).transform;
-
-            PinRight(reopen, 32, 29);
-            SetOpen(true);
+            disconnect.gameObject.SetActive(false);
+            feedback = Label(panel, "", 20, 88, 506, 20, 16, Amber, false);
         }
 
-        private Card MakeCard(
-            string title,
-            float x,
-            float y,
-            float width,
-            float height,
-            UnityEngine.Events.UnityAction action)
+        private static void BuildBackground(RectTransform canvasRect)
         {
-            Image frame = Plate(
-                panel,
-                title,
-                x,
-                y,
-                width,
-                height,
-                Stroke
-            );
+            Texture2D texture = Resources.Load<Texture2D>("Lobby/LobbyBackground");
+            if (texture != null)
+            {
+                RectTransform background = Rect(canvasRect, "Lobby background", 0, 0, 0, 0);
+                Stretch(background);
+                var backdrop = background.gameObject.AddComponent<RawImage>();
+                backdrop.texture = texture;
+                backdrop.raycastTarget = false;
+                var aspect = background.gameObject.AddComponent<AspectRatioFitter>();
+                aspect.aspectRatio = (float)texture.width / texture.height;
+                aspect.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            }
 
-            Image fill = Plate(
-                frame.rectTransform,
-                "Fill",
-                1,
-                1,
-                width - 2,
-                height - 2,
-                Surface
-            );
+            Image shade = Plate(canvasRect, "Background shade", 0, 0, 0, 0, new Color(0f, 0f, 0f, 0.56f));
+            Stretch(shade.rectTransform);
+            shade.raycastTarget = false;
+        }
 
-            Image stripe = Plate(
-                frame.rectTransform,
-                "Selection rail",
-                1,
-                1,
-                4,
-                height - 2,
-                Stroke
-            );
-
-            Button button = Bind(frame.gameObject, fill, action);
-
-            Text heading = Label(
-                frame.rectTransform,
-                title,
-                17,
-                8,
-                width - 34,
-                32,
-                23,
-                Ink,
-                true
-            );
-
-            Text caption = Label(
-                frame.rectTransform,
-                "",
-                17,
-                43,
-                width - 34,
-                17,
-                13,
-                Muted,
-                true
-            );
-
-            return new Card(button, stripe, heading, caption);
+        private static void Stretch(RectTransform rect)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
 
         private InputField Field(
@@ -476,7 +269,7 @@ namespace ChaosFPS.Networking
             string value,
             bool numeric)
         {
-            Image frame = Plate(panel, name, x, y, width, 38, Stroke);
+            Image frame = Plate(panel, name, x, y, width, 36, Color.clear);
 
             Image fill = Plate(
                 frame.rectTransform,
@@ -484,8 +277,8 @@ namespace ChaosFPS.Networking
                 1,
                 1,
                 width - 2,
-                36,
-                Surface
+                34,
+                new Color32(42, 43, 44, 255)
             );
 
             Text text = Label(
@@ -495,7 +288,7 @@ namespace ChaosFPS.Networking
                 3,
                 width - 20,
                 32,
-                16,
+                21,
                 Ink
             );
 
@@ -536,6 +329,7 @@ namespace ChaosFPS.Networking
                 height,
                 color
             );
+            ApplyArtwork(fill, LobbyArtwork.ConnectionButtonSprite);
 
             Label(
                 fill.rectTransform,
@@ -544,13 +338,23 @@ namespace ChaosFPS.Networking
                 0,
                 width - 8,
                 height,
-                14,
+                19,
                 Ink,
                 true,
                 TextAnchor.MiddleCenter
             );
 
             return Bind(fill.gameObject, fill, action);
+        }
+
+        private static void ApplyArtwork(Image image, Sprite artwork)
+        {
+            if (artwork == null)
+                return;
+
+            image.sprite = artwork;
+            image.type = artwork.border.sqrMagnitude > 0f ? Image.Type.Sliced : Image.Type.Simple;
+            image.color = Color.white;
         }
 
         private static Button Bind(
@@ -669,51 +473,5 @@ namespace ChaosFPS.Networking
             return rect;
         }
 
-        private static void PinRight(
-            RectTransform rect,
-            float x,
-            float y)
-        {
-            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
-            rect.anchoredPosition = new Vector2(-x, -y);
-        }
-
-        private sealed class Card
-        {
-            private readonly Button button;
-            private readonly Image stripe;
-            private readonly Text heading;
-            private readonly Text caption;
-
-            public Card(
-                Button button,
-                Image stripe,
-                Text heading,
-                Text caption)
-            {
-                this.button = button;
-                this.stripe = stripe;
-                this.heading = heading;
-                this.caption = caption;
-            }
-
-            public void Set(
-                bool enabled,
-                bool selected,
-                string status)
-            {
-                button.interactable = enabled;
-                button.targetGraphic.color =
-                    selected ? ActiveSurface : Surface;
-                stripe.color = selected ? Mint : Stroke;
-                heading.color = selected
-                    ? Mint
-                    : enabled
-                        ? Ink
-                        : Muted;
-                caption.color = selected ? Mint : Muted;
-                caption.text = status;
-            }
-        }
     }
 }

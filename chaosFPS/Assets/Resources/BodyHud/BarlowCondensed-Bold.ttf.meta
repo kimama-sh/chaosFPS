@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 763dfc4f96c6461188a938734476ce85
+TrueTypeFontImporter:
+  serializedVersion: 4
+  fontSize: 16
+  fontName: Barlow Condensed
+  fontNames:
+  - Barlow Condensed
+  - IBM Plex Sans KR
+  fontRenderingMode: 0
+  forceTextureCase: -2
+  includeFontData: 1
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: f44380bfb3e945c9b450c6e2ba0c9dfe, type: 3}

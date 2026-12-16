@@ -9,6 +9,7 @@ namespace ChaosFPS.Body
     {
         // The mannequin's head starts above the shoulders, near 1.55 m on its 1.8 m capsule.
         private const float HeadHitHeightFraction = 0.86f;
+        private const float FloorNormalThreshold = 0.6f;
 
         [SerializeField, Min(1f)] private float speed = 14f;
         [SerializeField, Min(0.1f)] private float maximumFlightSeconds = 5f;
@@ -18,6 +19,7 @@ namespace ChaosFPS.Body
         private ThrownMudZone zonePrefab;
         private TeamCharacterNetworkController owner;
         private Vector3 previousPosition;
+        private Vector3 launchDirection;
         private double endAt;
         private bool resolved;
         private void Awake() => body = GetComponent<Rigidbody>();
@@ -33,7 +35,8 @@ namespace ChaosFPS.Body
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             foreach (var collider in shooter.GetComponentsInChildren<Collider>(true))
                 Physics.IgnoreCollision(GetComponent<SphereCollider>(), collider, true);
-            body.velocity = direction.normalized * speed;
+            launchDirection = direction.normalized;
+            body.velocity = launchDirection * speed;
             previousPosition = serverPosition = transform.position;
             serverRotation = transform.rotation;
             endAt = NetworkTime.time + maximumFlightSeconds;
@@ -123,8 +126,8 @@ namespace ChaosFPS.Body
                 }
                 else if (height <= 0.36f)
                 {
-                    PlaceBelow(point, target);
-                    Debug.Log($"[Mud] {target.name}: LEGS / mud zone", this);
+                    if (PlaceBelow(point))
+                        Debug.Log($"[Mud] {target.name}: LEGS / mud zone", this);
                 }
                 else
                 {
@@ -136,16 +139,39 @@ namespace ChaosFPS.Body
                     else Debug.LogWarning($"[Mud] {target.name}: TeamMudState is missing", target);
                 }
             }
-            else if (target == null && normal.y >= 0.6f)
+            else if (target == null && normal.y >= FloorNormalThreshold)
             {
                 SpawnZone(point, normal);
                 Debug.Log("[Mud] FLOOR / mud zone", this);
             }
-            else Debug.Log("[Mud] WALL / no effect", this);
+            else if (target == null)
+            {
+                bool placed = PlaceInFrontOfObstacle(point, normal);
+                Debug.Log(placed
+                    ? $"[Mud] {collider.name}: mud zone on clear floor in front of impact"
+                    : $"[Mud] {collider.name}: no clear floor in front of impact", this);
+            }
             NetworkServer.Destroy(gameObject);
         }
+
+        private bool PlaceInFrontOfObstacle(Vector3 point, Vector3 normal)
+        {
+            Vector3 outward = Vector3.ProjectOnPlane(normal, Vector3.up).normalized;
+            if (outward == Vector3.zero)
+                outward = -Vector3.ProjectOnPlane(launchDirection, Vector3.up).normalized;
+
+            // Start on the impact side, then back off until the center clears the prop.
+            for (int step = 1; step <= 4; step++)
+            {
+                if (PlaceBelow(point + outward * (step * 0.2f), requireClearFloor: true))
+                    return true;
+            }
+
+            return false;
+        }
+
         [Server]
-        private void PlaceBelow(Vector3 point, TeamCharacterNetworkController target)
+        private bool PlaceBelow(Vector3 point, bool requireClearFloor = false)
         {
             RaycastHit best = default;
             float nearest = float.PositiveInfinity;
@@ -156,12 +182,19 @@ namespace ChaosFPS.Body
                 if (hit.collider.GetComponentInParent<TeamCharacterNetworkController>() != null ||
                     hit.collider.GetComponentInParent<MudBallProjectile>() != null ||
                     hit.collider.GetComponentInParent<GrenadeProjectile>() != null ||
-                    hit.normal.y < 0.6f || hit.distance >= nearest) continue;
+                    hit.normal.y < FloorNormalThreshold ||
+                    hit.distance >= nearest) continue;
                 nearest = hit.distance;
                 best = hit;
             }
-            if (best.collider != null) SpawnZone(best.point, best.normal);
+            if (best.collider == null ||
+                (requireClearFloor && Physics.CheckSphere(best.point + Vector3.up * 0.26f, 0.22f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)))
+                return false;
+            SpawnZone(best.point, best.normal);
+            return true;
         }
+
         [Server]
         private void SpawnZone(Vector3 point, Vector3 normal)
         {
@@ -169,6 +202,7 @@ namespace ChaosFPS.Body
             var zone = Instantiate(zonePrefab, point + normal * 0.025f, Quaternion.identity);
             zone.ServerInitialize(normal);
             NetworkServer.Spawn(zone.gameObject);
+            Debug.Log($"[Mud] Zone center: {zone.transform.position:F2}", zone);
         }
     }
 }

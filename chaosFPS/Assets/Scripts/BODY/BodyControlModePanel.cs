@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using ChaosFPS.Body;
@@ -16,6 +16,7 @@ public sealed class BodyControlModePanel : MonoBehaviour
     private static BodyControlModePanel instance;
     private static string notice = "";
     private static float noticeUntil;
+    public static string CurrentNotice => Time.unscaledTime < noticeUntil ? notice : "";
     private GUIStyle titleStyle, textStyle, buttonStyle;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -156,6 +157,7 @@ public sealed class BodyControlModePanel : MonoBehaviour
 
     private void OnGUI()
     {
+        GameUiFont.ApplyToGui();
         bool matchStarted = MatchStarted;
         if (SceneManager.GetActiveScene().name == MatchSceneNames.Lobby)
             return;
@@ -186,18 +188,6 @@ public sealed class BodyControlModePanel : MonoBehaviour
                 GUI.backgroundColor = oldBackground;
                 GUI.Label(new Rect(x + 16, 150, 500, 65),
                     "Local setting / locked when the match starts.\nGrenades + mud enabled / other items: selection preview.", textStyle);
-            }
-            else if (NetworkClient.localPlayer.TryGetComponent<NetworkPlayerRoleState>(out var player) &&
-                player.Role == PlayerRole.Body)
-            {
-                GUI.Box(new Rect(x, 20, 530, 145), GUIContent.none);
-                GUI.Label(new Rect(x + 15, 28, 500, 35), UsesHand ? "HAND + VOICE" : "KEYBOARD + MOUSE", titleStyle);
-                GUI.Label(new Rect(x + 15, 67, 500, 30), "ITEM: " + Selected, textStyle);
-                GUI.Label(new Rect(x + 15, 100, 500, 55),
-                    Time.unscaledTime < noticeUntil ? notice :
-                    UsesHand
-                        ? (Selected == Equipment.Gun ? "Gesture select / voice use / fist reload" : "Gesture select / voice use")
-                        : (Selected == Equipment.Gun ? "U I O P: items (toggle) / R: reload" : "U I O P: items / same key: gun"), textStyle);
             }
         }
         finally

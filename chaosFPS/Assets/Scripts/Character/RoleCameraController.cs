@@ -22,7 +22,6 @@ public class RoleCameraController : MonoBehaviour
 
     [Header("Controllers")]
     public MapBodyControls mapBodyControls;
-    public PartRotationTestInput testInput;
     public LegInputSource legInput;
 
     [Header("Settings")]
@@ -42,10 +41,11 @@ public class RoleCameraController : MonoBehaviour
     private BodyAim teamBodyAim;
     private Camera previousBodyCamera;
     private ViewRole viewBeforeTeamBody;
-    private GUIStyle ammoTitleStyle;
-    private GUIStyle ammoStatusStyle;
+    private BodyEquipmentHud equipmentHud;
 
     public ViewRole CurrentView => currentView;
+    public bool IsRenderingTeamHeadView =>
+        teamHeadViewActive && headCamera != null && headCamera.isActiveAndEnabled;
 
     private void Awake()
     {
@@ -236,11 +236,6 @@ public class RoleCameraController : MonoBehaviour
                 role == ViewRole.Spectator;
         }
 
-        // 팀 Head 시점 입력은 네트워크 쪽에서 처리한다.
-        if (testInput != null)
-            testInput.enabled = !teamHeadViewActive &&
-                                role != ViewRole.Body;
-
         SetCamera(headCamera, role == ViewRole.Head);
         SetCamera(bodyCamera, role == ViewRole.Body);
         SetCamera(debugCamera, role == ViewRole.Debug);
@@ -304,127 +299,30 @@ public class RoleCameraController : MonoBehaviour
             Texture2D.whiteTexture);
         GUI.color = previousColor;
     }
+    private void OnDestroy()
+    {
+        equipmentHud?.Dispose();
+    }
+
     private void OnGUI()
     {
+        GameUiFont.ApplyToGui();
 
         DrawScopePreview();
 
-        if (!teamBodyViewActive) return;
-        MapBodyControls.DrawAimReticle(teamBodyAim);
+        if (!teamBodyViewActive && !teamHeadViewActive) return;
 
         var localPlayer = NetworkClient.localPlayer;
         if (localPlayer == null ||
             !localPlayer.TryGetComponent<NetworkPlayerRoleState>(out var player) ||
-            player.Role != PlayerRole.Body || !player.IsMatchStarted) return;
+            !player.IsMatchStarted ||
+            !(teamBodyViewActive && player.Role == PlayerRole.Body ||
+              teamHeadViewActive && player.Role == PlayerRole.Head)) return;
 
         var character = TeamCharacterNetworkController.FindClientTeam(player.Team);
         if (character == null) return;
 
-        if (ammoTitleStyle == null)
-        {
-            ammoTitleStyle = new GUIStyle(GUI.skin.label);
-            ammoTitleStyle.fontSize = 34;
-            ammoTitleStyle.fontStyle = FontStyle.Bold;
-            ammoTitleStyle.normal.textColor = Color.white;
-            ammoStatusStyle = new GUIStyle(GUI.skin.label);
-            ammoStatusStyle.fontSize = 22;
-            ammoStatusStyle.normal.textColor = new Color(0.55f, 0.95f, 0.75f);
-        }
-
-        string title;
-        string status;
-        string throwHint = BodyControlModePanel.UsesHand ? "VOICE TO THROW" : "LMB TO THROW";
-        switch (BodyControlModePanel.Selected)
-        {
-            case BodyControlModePanel.Equipment.Gun:
-                if (!character.TryGetComponent<TeamShotgunState>(out var shotgun))
-                {
-                    title = "AMMO  --";
-                    status = "NOT CONFIGURED";
-                    break;
-                }
-                title = $"AMMO  {shotgun.RoundsInMagazine} / {TeamShotgunState.MagazineCapacity}";
-                string reloadHint = BodyControlModePanel.UsesHand ? "FIST TO RELOAD" : "R TO RELOAD";
-                if (character.TryGetComponent<TeamMudState>(out var mud) && mud.IsJammed)
-                    status = "MUZZLE BLOCKED";
-                else if (shotgun.IsReloading)
-                    status = $"RELOADING  {shotgun.ReloadRemaining:0.0}s";
-                else if (shotgun.RoundsInMagazine == 0)
-                    status = "EMPTY - " + reloadHint;
-                else if (shotgun.RoundsInMagazine == TeamShotgunState.MagazineCapacity)
-                    status = "FULL";
-                else
-                    status = reloadHint;
-                break;
-
-            case BodyControlModePanel.Equipment.Grenade:
-                if (character.TryGetComponent<TeamGrenadeState>(out var grenades))
-                {
-                    title = $"GRENADES  {grenades.Remaining} / {TeamGrenadeState.Capacity}";
-                    status = grenades.Remaining == 0 ? "EMPTY" : throwHint;
-                }
-                else
-                {
-                    title = "GRENADES  --";
-                    status = "NOT CONFIGURED";
-                }
-                break;
-
-            case BodyControlModePanel.Equipment.MudBall:
-                if (character.TryGetComponent<TeamMudState>(out var mudStock))
-                {
-                    title = $"MUD BALLS  {mudStock.Remaining} / {TeamMudState.Capacity}";
-                    status = mudStock.Remaining == 0 ? "EMPTY" : throwHint;
-                }
-                else
-                {
-                    title = "MUD BALLS  --";
-                    status = "NOT CONFIGURED";
-                }
-                break;
-
-            case BodyControlModePanel.Equipment.TearGas:
-                if (character.TryGetComponent<TeamGrenadeState>(out var tearGasStock) &&
-                    tearGasStock.TearGasPrefab != null)
-                {
-                    title = $"TEAR GAS  {tearGasStock.TearGasRemaining} / {TeamGrenadeState.Capacity}";
-                    status = tearGasStock.TearGasRemaining == 0 ? "EMPTY" : throwHint;
-                }
-                else
-                {
-                    title = "TEAR GAS  --";
-                    status = "NOT CONFIGURED";
-                }
-                break;
-
-            case BodyControlModePanel.Equipment.Scope:
-                title = $"SCOPE  {character.ScopeRemaining} / {TeamCharacterNetworkController.ScopeCapacity}";
-                if (character.IsScopeActive)
-                    status = "ACTIVE";
-                else if (character.ScopeRemaining == 0)
-                    status = "EMPTY";
-                else
-                    status = BodyControlModePanel.UsesHand ? "VOICE TO USE" : "LMB TO USE";
-                break;
-
-            default:
-                return;
-        }
-
-        if (character.Health == null || character.Health.IsDead)
-            status = "UNAVAILABLE";
-        else if (!MatchRoundController.LocalRoundActive)
-            status = "ROUND PAUSED";
-
-        float width = Mathf.Min(400f, Screen.width - 32f);
-        float left = Screen.width - width - 16f;
-        float top = Screen.height - 126f;
-        Color previousColor = GUI.color;
-        GUI.color = new Color(0.05f, 0.08f, 0.10f, 0.92f);
-        GUI.DrawTexture(new Rect(left, top, width, 110f), Texture2D.whiteTexture);
-        GUI.color = Color.white;
-        GUI.Label(new Rect(left + 18f, top + 10f, width - 36f, 48f), title, ammoTitleStyle);
-        GUI.Label(new Rect(left + 18f, top + 65f, width - 36f, 35f), status, ammoStatusStyle);
-        GUI.color = previousColor;
+        equipmentHud ??= new BodyEquipmentHud();
+        equipmentHud.Draw(character, teamBodyAim, player.Role == PlayerRole.Body);
     }
 }
