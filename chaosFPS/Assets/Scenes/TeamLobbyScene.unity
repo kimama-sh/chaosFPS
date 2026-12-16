@@ -321,6 +321,7 @@ GameObject:
   - component: {fileID: 1204047847}
   - component: {fileID: 1204047846}
   - component: {fileID: 1204047850}
+  - component: {fileID: 1204047851}
   m_Layer: 0
   m_Name: NetworkManager
   m_TagString: Untagged
@@ -446,6 +447,19 @@ MonoBehaviour:
   useRNNoise4UnityIfAvailable: 0
   useConcentusEncodeAndDecode: 1
   useVad: 1
+--- !u!114 &1204047851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1204047845}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d10a815117d787943a56edf103651753, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  logDiagnostics: 1
 --- !u!1 &1629400007
 GameObject:
   m_ObjectHideFlags: 0
