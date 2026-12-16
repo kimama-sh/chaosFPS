@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChaosFPS.Networking;
 using Mirror;
 using UnityEngine;
 
@@ -11,17 +12,40 @@ public class RandomPortalManager : MonoBehaviour
     [Header("Portal Settings")]
     [SerializeField] private bool allowBannedZone = true;
     [SerializeField, Min(0f)] private float portalCooldown = 15f;
+
     private Dictionary<LegMovement, float> nextPortalUse =
         new Dictionary<LegMovement, float>();
 
     private HashSet<LegMovement> previousTouching =
         new HashSet<LegMovement>();
 
+    private int lastRoundNumber = -1;
+
     private void FixedUpdate()
     {
-        // 현재는 오프라인에서 먼저 테스트
-        if (NetworkServer.active || NetworkClient.active)
+        // 클라이언트에서는 포탈 이동을 처리하지 않음
+        if (NetworkClient.active && !NetworkServer.active)
             return;
+
+        // 온라인에서는 서버가 라운드 상태를 확인
+        if (NetworkServer.active)
+        {
+            MatchRoundController round =
+                MatchRoundController.Instance;
+
+            if (round == null ||
+                round.State != MatchRoundFlowState.RoundActive)
+                return;
+
+            // 새로운 라운드마다 포탈 쿨타임 초기화
+            if (lastRoundNumber != round.RoundNumber)
+            {
+                nextPortalUse.Clear();
+                previousTouching.Clear();
+
+                lastRoundNumber = round.RoundNumber;
+            }
+        }
 
         if (mapData == null)
             return;
@@ -31,7 +55,6 @@ public class RandomPortalManager : MonoBehaviour
 
         Physics.SyncTransforms();
 
-        // 현재 생성되어 있는 포탈 검색
         PortalMinimapMarker[] portals =
             mapData.GetComponentsInChildren<PortalMinimapMarker>();
 
@@ -82,13 +105,22 @@ public class RandomPortalManager : MonoBehaviour
                 if (player == null || !player.isActiveAndEnabled)
                     continue;
 
+                // 온라인에서는 실제 팀 캐릭터만 처리
+                if (NetworkServer.active)
+                {
+                    TeamCharacterNetworkController character =
+                        player.GetComponent<TeamCharacterNetworkController>();
+
+                    if (character == null || !character.isServer)
+                        continue;
+                }
+
                 if (!currentTouching.Add(player))
                     continue;
 
                 if (previousTouching.Contains(player))
                     continue;
 
-                // 포탈 재사용 대기시간 확인
                 if (nextPortalUse.TryGetValue(player, out float nextTime)
                     && Time.time < nextTime)
                 {
@@ -107,7 +139,8 @@ public class RandomPortalManager : MonoBehaviour
         PortalMinimapMarker currentPortal,
         PortalMinimapMarker[] portals)
     {
-        List<Transform> destinations = new List<Transform>();
+        List<Transform> destinations =
+            new List<Transform>();
 
         foreach (PortalMinimapMarker portal in portals)
         {
@@ -127,7 +160,7 @@ public class RandomPortalManager : MonoBehaviour
                 arrival.position, out MapZoneId zone))
                 continue;
 
-            // 작은 방만 도착 가능
+            // 작은 방에만 도착 가능
             if (!MapZoneDefinition.IsSpawnZone(zone))
                 continue;
 
@@ -141,7 +174,6 @@ public class RandomPortalManager : MonoBehaviour
             destinations.Add(arrival);
         }
 
-        // 갈 수 있는 포탈이 없다면 이동하지 않음
         if (destinations.Count == 0)
         {
             Debug.Log("[Portal] No available destination.");
@@ -154,13 +186,43 @@ public class RandomPortalManager : MonoBehaviour
         Transform destination =
             destinations[randomIndex];
 
-        // 현재 하체 방향을 유지하며 순간이동
+        NetworkTransformBase networkTransform = null;
+
+        if (NetworkServer.active)
+        {
+            networkTransform =
+                player.GetComponent<NetworkTransformBase>();
+
+            if (networkTransform == null)
+            {
+                Debug.LogWarning(
+                    "[Portal] NetworkTransform is missing.",
+                    player
+                );
+                return;
+            }
+        }
+
+        // 기존 하체 방향 유지 및 이동 상태 초기화
         player.Teleport(
             destination.position,
             player.LegYaw
         );
-        nextPortalUse[player] = Time.time + portalCooldown;
 
-        Debug.Log("[Portal] Teleported successfully.");
+        // Mirror를 이용해 모든 클라이언트에 순간이동 적용
+        if (NetworkServer.active)
+        {
+            networkTransform.ServerTeleport(
+                player.transform.position,
+                player.transform.rotation
+            );
+        }
+
+        nextPortalUse[player] =
+            Time.time + portalCooldown;
+
+        Debug.Log(
+            $"[Portal] {player.name} Teleported successfully."
+        );
     }
 }
