@@ -1,5 +1,7 @@
 using UnityEngine;
 using Dropecho;
+using Mirror;
+using ChaosFPS.Networking;
 
 [RequireComponent(typeof(FootStepDetector))]
 [RequireComponent(typeof(LegMovement))]
@@ -14,6 +16,8 @@ public class FootstepEmitter : MonoBehaviour
 
     private Vector3 lastPosition;
     private float accumulatedDistance;
+
+    private int lastRoundNumber = -1;
 
     public event System.Action<FootStepEvent> FootstepCreated;
 
@@ -41,16 +45,44 @@ public class FootstepEmitter : MonoBehaviour
 
     private void LateUpdate()
     {
+        // 온라인에서는 서버의 실제 팀 캐릭터만 감지
+        if (NetworkServer.active || NetworkClient.active)
+        {
+            MatchRoundController round =
+                MatchRoundController.Instance;
+
+            if (!NetworkServer.active ||
+                round == null ||
+                round.State != MatchRoundFlowState.RoundActive ||
+                !TryGetComponent<TeamCharacterNetworkController>(
+                    out var character) ||
+                !character.isServer ||
+                !legMovement.isActiveAndEnabled)
+            {
+                lastPosition = transform.position;
+                accumulatedDistance = 0f;
+                return;
+            }
+
+            // 새로운 라운드에서 이동 거리 초기화
+            if (lastRoundNumber != round.RoundNumber)
+            {
+                lastRoundNumber = round.RoundNumber;
+                lastPosition = transform.position;
+                accumulatedDistance = 0f;
+                return;
+            }
+        }
+
         Vector3 movement = transform.position - lastPosition;
 
-        // 높이 변화는 이동 거리에 포함하지 않음
         movement.y = 0f;
 
         float movedDistance = movement.magnitude;
 
         lastPosition = transform.position;
 
-        // 순간이동에 의한 거리 변화는 제외
+        // 순간이동은 발자국 생성에서 제외
         if (movedDistance > 3f)
         {
             accumulatedDistance = 0f;
@@ -63,12 +95,10 @@ public class FootstepEmitter : MonoBehaviour
 
         accumulatedDistance += movedDistance;
 
-        // 설정한 거리만큼 이동했을 때 발자국 생성
         if (accumulatedDistance >= stepDistance)
         {
             accumulatedDistance -= stepDistance;
 
-            // unity_footstep의 수동 이벤트 호출
             detector.FootStep();
         }
     }

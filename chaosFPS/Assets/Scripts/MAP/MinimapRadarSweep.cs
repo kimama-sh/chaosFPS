@@ -2,6 +2,8 @@ using nickmaltbie.MinimapTools.Icon;
 using nickmaltbie.MinimapTools.Minimap.Simple;
 using UnityEngine;
 using UnityEngine.UI;
+using Mirror;
+using ChaosFPS.Networking;
 
 [RequireComponent(typeof(Image))]
 public sealed class MinimapRadarSweep : MonoBehaviour
@@ -124,9 +126,7 @@ public sealed class MinimapRadarSweep : MonoBehaviour
     {
         tweenId = LeanTween.value(gameObject, angle =>
         {
-            FootstepHistory source = showOwnFootprintsForTest
-                ? ownFootprints
-                : enemyFootprints;
+            FootstepHistory source = ResolveFootprintSource();
 
             if (source != null)
             {
@@ -209,5 +209,44 @@ public sealed class MinimapRadarSweep : MonoBehaviour
 
         }, 1f, 0f, 1.5f)
         .setOnComplete(() => Destroy(marker));
+    }
+
+    private FootstepHistory ResolveFootprintSource()
+    {
+        if (!NetworkClient.active)
+        {
+            return showOwnFootprintsForTest
+                ? ownFootprints
+                : enemyFootprints;
+        }
+
+        if (NetworkClient.localPlayer == null ||
+            !NetworkClient.localPlayer.TryGetComponent(
+                out NetworkPlayerRoleState player))
+            return null;
+
+        if (player.Role != PlayerRole.Legs ||
+            !player.IsMatchStarted ||
+            !MatchRoundController.LocalRoundActive)
+            return null;
+
+        ChaosTeam enemyTeam;
+
+        if (player.Team == ChaosTeam.TeamA)
+            enemyTeam = ChaosTeam.TeamB;
+        else if (player.Team == ChaosTeam.TeamB)
+            enemyTeam = ChaosTeam.TeamA;
+        else
+            return null;
+
+        TeamCharacterNetworkController enemy =
+            TeamCharacterNetworkController.FindClientTeam(
+                enemyTeam
+            );
+
+        if (enemy == null)
+            return null;
+
+        return enemy.GetComponent<FootstepHistory>();
     }
 }
