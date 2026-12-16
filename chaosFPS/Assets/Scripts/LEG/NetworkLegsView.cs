@@ -7,6 +7,18 @@ using ChaosFPS.Networking;
 [DefaultExecutionOrder(500)]
 public sealed class NetworkLegsView : MonoBehaviour
 {
+    private ChaosFPS.Body.BodyEquipmentHud scoreHud;
+
+    private void OnGUI()
+    {
+        if (!legsViewActive || Event.current.type != EventType.Repaint)
+            return;
+
+        GameUiFont.ApplyToGui();
+        scoreHud ??= new ChaosFPS.Body.BodyEquipmentHud();
+        scoreHud.DrawScoreOnly();
+    }
+
     private RoleCameraController roleCamera;
     private LegMovement legMovement;
 
@@ -141,9 +153,6 @@ public sealed class NetworkLegsView : MonoBehaviour
         // 오프라인 테스트용 입력은 비활성화
         if (roleCamera.legInput != null)
             roleCamera.legInput.enabled = false;
-
-        if (roleCamera.testInput != null)
-            roleCamera.testInput.enabled = false;
     }
 
     private void PrepareNetworkRig()

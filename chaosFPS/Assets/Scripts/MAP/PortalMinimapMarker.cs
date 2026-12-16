@@ -23,6 +23,8 @@ public sealed class PortalMinimapMarker : MonoBehaviour
 
         minimap = FindObjectOfType<SimpleStaticMinimap>(true);
         icon = GetComponent<FixedSizeSpriteIcon>();
+        if (LegsMinimapArt.Portal != null)
+            icon.sprite = LegsMinimapArt.Portal;
 
         if (minimap != null)
             minimap.AddIcon(icon);

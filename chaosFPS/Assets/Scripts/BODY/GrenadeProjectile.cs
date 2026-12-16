@@ -9,6 +9,11 @@ namespace ChaosFPS.Body
     [RequireComponent(typeof(NetworkIdentity), typeof(Rigidbody), typeof(SphereCollider))]
     public sealed class GrenadeProjectile : NetworkBehaviour
     {
+        // Authored reach: emitter radius, particle travel, and billboard half-width.
+        private const float ExplosionEffectReferenceRadius = 0.65f;
+
+        [SerializeField] private bool isTearGas;
+        [SerializeField] private ParticleSystem explosionEffect;
         [SerializeField, Min(0.1f)] private float fuseSeconds = 2.5f;
         [SerializeField, Min(0.1f)] private float blastRadius = 5f;
         [SerializeField, Min(1)] private int maximumDamage = 60;
@@ -19,6 +24,7 @@ namespace ChaosFPS.Body
         [SyncVar] private Quaternion serverRotation;
         private Rigidbody physicsBody;
         private ChaosTeam sourceTeam;
+        private TeamGrenadeState sourceGrenades;
         private BodyFireRequest sourcePlayer;
         private double explodeAt;
         private bool exploded;
@@ -30,6 +36,7 @@ namespace ChaosFPS.Body
             BodyFireRequest player)
         {
             sourceTeam = owner.Team;
+            sourceGrenades = owner.GetComponent<TeamGrenadeState>();
             sourcePlayer = player;
             physicsBody.isKinematic = false;
             physicsBody.useGravity = true;
@@ -98,6 +105,13 @@ namespace ChaosFPS.Body
             foreach (var entry in damages)
             {
                 var target = entry.Key;
+                if (isTearGas)
+                {
+                    if (target.Team != sourceTeam)
+                        target.ServerApplyTearGas();
+
+                    continue;
+                }
                 var health = target.Health;
                 uint targetId = target.netId;
                 int previousHp = health.CurrentHealth;
@@ -109,7 +123,8 @@ namespace ChaosFPS.Body
                     sourcePlayer.ServerGrenadeFeedback(sourceTeam, targetId, previousHp, currentHp, maxHp);
             }
             Debug.Log($"[Grenade] Exploded; damaged characters: {damages.Count}", this);
-            RpcExplosion(center, blastRadius);
+            if (sourceGrenades != null)
+                sourceGrenades.RpcPlayExplosion(center, blastRadius, isTearGas);
             NetworkServer.Destroy(gameObject);
         }
 
@@ -131,9 +146,18 @@ namespace ChaosFPS.Body
                 nearest.collider.GetComponentInParent<TeamCharacterNetworkController>() == target;
         }
 
-        [ClientRpc]
-        private void RpcExplosion(Vector3 center, float radius)
+        internal void PlayExplosionEffect(Vector3 center, float radius)
         {
+            if (explosionEffect != null)
+            {
+                Vector3 effectCenter = center + Vector3.up * 0.15f;
+                var effect = Instantiate(explosionEffect, effectCenter, explosionEffect.transform.rotation);
+                effect.transform.localScale *= radius / ExplosionEffectReferenceRadius;
+                effect.Play();
+                Debug.Log($"[Grenade VFX] {effect.name} at {effectCenter}", effect);
+                return;
+            }
+
             // Use a separate helper: this network projectile is destroyed immediately.
             var visual = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             visual.name = "Grenade Explosion Preview";

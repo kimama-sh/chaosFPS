@@ -1,5 +1,6 @@
 ﻿using ChaosFPS.Networking;
 using Mirror;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ChaosFPS.Body
@@ -15,6 +16,7 @@ namespace ChaosFPS.Body
         [SyncVar] private Vector3 surfaceNormal = Vector3.up;
         [SyncVar] private double expiresAt;
         private Material ownedMaterial;
+        private Mesh surfaceMesh;
 
         [Server]
         public void ServerInitialize(Vector3 normal)
@@ -30,16 +32,13 @@ namespace ChaosFPS.Body
         public override void OnStartClient()
         {
             ConfigureArea();
-            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            disc.name = "Thrown Mud Surface";
+            var disc = new GameObject("Thrown Mud Surface");
             disc.transform.SetParent(transform, false);
-            disc.transform.localRotation = Quaternion.FromToRotation(Vector3.up, surfaceNormal);
-            disc.transform.localScale = new Vector3(radius * 2f, 0.015f, radius * 2f);
-            var collider = disc.GetComponent<Collider>();
-            collider.enabled = false;
-            Destroy(collider);
+            surfaceMesh = CreateSurfaceMesh();
+            disc.AddComponent<MeshFilter>().sharedMesh = surfaceMesh;
+            var renderer = disc.AddComponent<MeshRenderer>();
             if (mudMaterial != null)
-                disc.GetComponent<Renderer>().sharedMaterial = mudMaterial;
+                renderer.sharedMaterial = mudMaterial;
             else
             {
                 Shader shader = Shader.Find("Standard");
@@ -47,10 +46,70 @@ namespace ChaosFPS.Body
                 {
                     ownedMaterial = new Material(shader);
                     ownedMaterial.color = new Color(0.24f, 0.12f, 0.045f);
-                    disc.GetComponent<Renderer>().sharedMaterial = ownedMaterial;
+                    renderer.sharedMaterial = ownedMaterial;
                 }
             }
         }
+        private Mesh CreateSurfaceMesh()
+        {
+            const int resolution = 16;
+            const int stride = resolution + 1;
+            const float probeHeight = 0.35f;
+            var vertices = new Vector3[stride * stride];
+            var valid = new bool[vertices.Length];
+            var triangles = new List<int>();
+
+            for (int z = 0; z < stride; z++)
+            for (int x = 0; x < stride; x++)
+            {
+                int index = z * stride + x;
+                var offset = new Vector3((2f * x / resolution - 1f) * radius, 0f,
+                    (2f * z / resolution - 1f) * radius);
+                if (offset.sqrMagnitude > radius * radius)
+                    continue;
+
+                offset.y = -Vector3.Dot(offset, surfaceNormal) / Mathf.Max(0.6f, surfaceNormal.y);
+                Vector3 start = transform.position + offset + Vector3.up * probeHeight;
+                float closest = float.PositiveInfinity;
+                foreach (var hit in Physics.RaycastAll(start, Vector3.down, probeHeight * 2f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    if (hit.normal.y < 0.6f || hit.distance >= closest ||
+                        hit.collider.GetComponentInParent<TeamCharacterNetworkController>() != null ||
+                        hit.collider.GetComponentInParent<MudBallProjectile>() != null ||
+                        hit.collider.GetComponentInParent<GrenadeProjectile>() != null)
+                        continue;
+
+                    closest = hit.distance;
+                    vertices[index] = transform.InverseTransformPoint(hit.point + hit.normal * 0.035f);
+                    valid[index] = true;
+                }
+            }
+
+            void AddTriangle(int a, int b, int c)
+            {
+                if (!valid[a] || !valid[b] || !valid[c])
+                    return;
+                triangles.Add(a);
+                triangles.Add(b);
+                triangles.Add(c);
+            }
+
+            for (int z = 0; z < resolution; z++)
+            for (int x = 0; x < resolution; x++)
+            {
+                int a = z * stride + x;
+                AddTriangle(a, a + stride, a + 1);
+                AddTriangle(a + 1, a + stride, a + stride + 1);
+            }
+
+            var mesh = new Mesh { name = "Thrown Mud Ground Surface" };
+            mesh.vertices = vertices;
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            return mesh;
+        }
+
         private void Update()
         {
             if (isServer && (!MatchRoundController.ServerRoundActive || NetworkTime.time >= expiresAt))
@@ -59,6 +118,7 @@ namespace ChaosFPS.Body
         private void OnDestroy()
         {
             if (ownedMaterial != null) Destroy(ownedMaterial);
+            if (surfaceMesh != null) Destroy(surfaceMesh);
         }
     }
 }

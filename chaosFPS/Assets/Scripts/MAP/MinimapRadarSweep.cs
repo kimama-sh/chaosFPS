@@ -20,6 +20,7 @@ public sealed class MinimapRadarSweep : MonoBehaviour
     [SerializeField] private Sprite testFootprintSprite;
 
     private RectTransform radar;
+    private Image radarImage;
     private RectTransform mapBackground;
     private Texture2D texture;
     private Sprite sprite;
@@ -34,8 +35,8 @@ public sealed class MinimapRadarSweep : MonoBehaviour
         if (mapBackground == null)
             return;
 
-        Image image = GetComponent<Image>();
-        radar = image.rectTransform;
+        radarImage = GetComponent<Image>();
+        radar = radarImage.rectTransform;
         radar.SetAsLastSibling();
         radar.anchorMin = radar.anchorMax = new Vector2(0.5f, 0.5f);
         radar.pivot = new Vector2(0.5f, 0.5f);
@@ -61,15 +62,15 @@ public sealed class MinimapRadarSweep : MonoBehaviour
                     continue;
 
                 float distance = Mathf.Sqrt(dx * dx + dy * dy) / half;
-                float scanLine = 0.75f * Mathf.Exp(-angle / 1.4f);
-                float trail = 0.18f * Mathf.Pow(1f - angle / 42f, 2f);
+                float scanLine = 0.56f * Mathf.Exp(-angle / 1.4f);
+                float trail = 0.13f * Mathf.Pow(1f - angle / 42f, 2f);
                 float edgeFade = 1f - Mathf.SmoothStep(
                     0f, 1f, Mathf.InverseLerp(0.76f, 1f, distance));
 
                 byte alpha = (byte)Mathf.RoundToInt(
                     255f * (scanLine + trail) * edgeFade);
 
-                pixels[y * size + x] = new Color32(120, 228, 172, alpha);
+                pixels[y * size + x] = new Color32(255, 255, 255, alpha);
             }
         }
 
@@ -81,9 +82,8 @@ public sealed class MinimapRadarSweep : MonoBehaviour
             new Rect(0, 0, size, size),
             new Vector2(0.5f, 0.5f));
 
-        image.sprite = sprite;
-        image.color = Color.white;
-        image.raycastTarget = false;
+        radarImage.sprite = sprite;
+        radarImage.raycastTarget = false;
 
         LateUpdate();
         StartSweep();
@@ -114,6 +114,13 @@ public sealed class MinimapRadarSweep : MonoBehaviour
     {
         if (radar == null || mapBackground == null || playerIcon == null)
             return;
+
+        var local = NetworkClient.localPlayer;
+        bool isTeamB = local != null &&
+            local.TryGetComponent<NetworkPlayerRoleState>(out var player) && player.Team == ChaosTeam.TeamB;
+        radarImage.color = isTeamB
+            ? ChaosFPS.Body.BodyEquipmentHud.TeamBAccentColor
+            : new Color32(100, 220, 221, 255);
 
         Vector2 uv = minimap.GetMinimapPosition(playerIcon.GetWorldSpace());
         Rect bounds = mapBackground.rect;
@@ -185,7 +192,9 @@ public sealed class MinimapRadarSweep : MonoBehaviour
 
     private void ShowTestFootprint(Vector2 mapPoint)
     {
-        if (testFootprintSprite == null)
+        Sprite artwork = LegsMinimapArt.Footprint;
+        Sprite markerSprite = artwork != null ? artwork : testFootprintSprite;
+        if (markerSprite == null)
             return;
 
         var marker = new GameObject("Test Footprint", typeof(Image));
@@ -197,8 +206,9 @@ public sealed class MinimapRadarSweep : MonoBehaviour
         rect.anchoredPosition = mapPoint;
         rect.sizeDelta = new Vector2(18f, 18f);
 
-        image.sprite = testFootprintSprite;
-        image.color = new Color32(255, 218, 110, 255);
+        image.sprite = markerSprite;
+        image.preserveAspect = true;
+        image.color = artwork != null ? Color.white : (Color)new Color32(255, 218, 110, 255);
         image.raycastTarget = false;
 
         LeanTween.value(marker, alpha =>

@@ -5,3 +5,5 @@ models/
 *.m4a
 *.wav
 *.tar.bz2
+runtime/
+.build/

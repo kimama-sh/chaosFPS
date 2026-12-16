@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using nickmaltbie.MinimapTools.Minimap.Simple;
 using UnityEngine;
 using UnityEngine.UI;
-using Mirror;
 
 [DisallowMultipleComponent]
 public sealed class MapZoneMinimapGraphic : MaskableGraphic
@@ -20,16 +19,22 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
 
     private SimpleStaticMinimap minimap;
     private MapZoneMapData mapData;
-    private MapZoneProgressionTest progression;
+    private bool drawZoneArtwork;
+    public override Texture mainTexture => drawZoneArtwork && LegsMinimapArt.Atlas != null
+        ? LegsMinimapArt.Atlas : base.mainTexture;
 
     public void Configure(
         SimpleStaticMinimap minimap,
         MapZoneMapData mapData,
-        MapZoneProgressionTest progression)
+        bool drawZoneArtwork = false)
     {
         this.minimap = minimap;
         this.mapData = mapData;
-        this.progression = progression;
+        if (this.drawZoneArtwork != drawZoneArtwork)
+        {
+            this.drawZoneArtwork = drawZoneArtwork;
+            SetMaterialDirty();
+        }
 
         raycastTarget = false;
         maskable = true;
@@ -58,6 +63,11 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
 
         Rect rect = rectTransform.rect;
         IReadOnlyList<MapZoneTile> zoneTiles = mapData.ZoneTiles;
+        if (drawZoneArtwork)
+        {
+            DrawZoneTiles(vertexHelper, rect, zoneTiles);
+            return;
+        }
         HashSet<Vector2Int> allMapTiles = new HashSet<Vector2Int>();
 
         foreach (MapZoneTile entry in zoneTiles)
@@ -68,27 +78,19 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
         HashSet<Vector2Int> exteriorEmptyTiles =
             FindExteriorEmptyTiles(allMapTiles);
 
-        // 온라인과 오프라인의 금지구역 데이터 구분
-        bool isOnline = NetworkClient.active || NetworkServer.active;
-
         NetworkZoneProgression networkProgression =
             NetworkZoneProgression.Instance;
 
         // 금지 예정·활성 타일을 그린다.
-        if (isOnline ? networkProgression != null : progression != null)
+        if (networkProgression != null && LegsMinimapArt.Atlas == null)
         {
             foreach (MapZoneTile entry in zoneTiles)
             {
                 if (!MapZoneDefinition.IsBanEligible(entry.Zone))
                     continue;
 
-                bool isActive = isOnline
-                    ? networkProgression.IsZoneActive(entry.Zone)
-                    : progression.IsZoneActive(entry.Zone);
-
-                bool isPreview = isOnline
-                    ? networkProgression.IsZonePreview(entry.Zone)
-                    : progression.IsZonePreview(entry.Zone);
+                bool isActive = networkProgression.IsZoneActive(entry.Zone);
+                bool isPreview = networkProgression.IsZonePreview(entry.Zone);
 
                 Color tileColor;
 
@@ -153,6 +155,28 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
                 AddBorderSegment(
                     vertexHelper, corners[3], corners[0], tileCenter);
             }
+        }
+    }
+
+    private void DrawZoneTiles(VertexHelper mesh, Rect mapRect, IReadOnlyList<MapZoneTile> tiles)
+    {
+        var progression = NetworkZoneProgression.Instance;
+        if (progression == null || LegsMinimapArt.Atlas == null)
+            return;
+
+        Rect preview = LegsMinimapArt.Uv(LegsMinimapArt.Preview);
+        Rect active = LegsMinimapArt.Uv(LegsMinimapArt.Active);
+        foreach (MapZoneTile tile in tiles)
+        {
+            if (!MapZoneDefinition.IsBanEligible(tile.Zone))
+                continue;
+
+            bool isActive = progression.IsZoneActive(tile.Zone);
+            if (!isActive && !progression.IsZonePreview(tile.Zone))
+                continue;
+
+            AddQuad(mesh, GetTileLocalCorners(tile.Tile, mapRect),
+                new Color(1f, 1f, 1f, isActive ? 0.62f : 0.36f), isActive ? active : preview);
         }
     }
 
@@ -241,14 +265,15 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
     private static void AddQuad(
         VertexHelper vertexHelper,
         Vector2[] corners,
-        Color quadColor)
+        Color quadColor, Rect? textureUv = null)
     {
         int firstVertex = vertexHelper.currentVertCount;
 
-        vertexHelper.AddVert(corners[0], quadColor, Vector2.zero);
-        vertexHelper.AddVert(corners[1], quadColor, Vector2.up);
-        vertexHelper.AddVert(corners[2], quadColor, Vector2.one);
-        vertexHelper.AddVert(corners[3], quadColor, Vector2.right);
+        Rect uv = textureUv ?? new Rect(0, 0, 1, 1);
+        vertexHelper.AddVert(corners[0], quadColor, uv.min);
+        vertexHelper.AddVert(corners[1], quadColor, new Vector2(uv.xMin, uv.yMax));
+        vertexHelper.AddVert(corners[2], quadColor, uv.max);
+        vertexHelper.AddVert(corners[3], quadColor, new Vector2(uv.xMax, uv.yMin));
 
         vertexHelper.AddTriangle(firstVertex, firstVertex + 1, firstVertex + 2);
         vertexHelper.AddTriangle(firstVertex, firstVertex + 2, firstVertex + 3);

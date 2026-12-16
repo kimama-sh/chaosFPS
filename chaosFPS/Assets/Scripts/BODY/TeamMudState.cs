@@ -10,7 +10,7 @@ namespace ChaosFPS.Body
         public const int Capacity = 2;
         [SerializeField] private MudBallProjectile mudBallPrefab;
         [SerializeField] private ThrownMudZone mudZonePrefab;
-        [SerializeField, Min(0.1f)] private float blindSeconds = 3f;
+        [SerializeField, Min(0.1f)] private float blindSeconds = 1f;
         [SerializeField, Min(0.1f)] private float jamSeconds = 3f;
         [SyncVar] private int remaining = Capacity;
         [SyncVar] private double blindUntil;
@@ -54,18 +54,20 @@ namespace ChaosFPS.Body
             remaining = Capacity;
             blindUntil = jamUntil = nextThrowTime = 0;
         }
+
         private void OnGUI()
         {
+            GameUiFont.ApplyToGui();
             if (NetworkTime.time >= blindUntil || !MatchRoundController.LocalRoundActive) return;
             var identity = NetworkClient.localPlayer;
             if (identity == null || !identity.TryGetComponent<NetworkPlayerRoleState>(out var player) ||
                 !TryGetComponent<TeamCharacterNetworkController>(out var character) ||
                 player.Team != character.Team || player.Role != PlayerRole.Head ||
                 !player.IsMatchStarted || character.Health == null || character.Health.IsDead) return;
-            var view = FindObjectOfType<RoleCameraController>();
-            if (view == null || view.CurrentView != RoleCameraController.ViewRole.Head ||
-                view.headCamera == null || !view.headCamera.isActiveAndEnabled) return;
-            Rect pixel = view.headCamera.pixelRect;
+            var headCamera = character.HeadCamera;
+            Rect pixel = headCamera != null && headCamera.isActiveAndEnabled
+                ? headCamera.pixelRect
+                : new Rect(0, 0, Screen.width, Screen.height);
             Rect area = new Rect(pixel.x, Screen.height - pixel.yMax, pixel.width, pixel.height);
             int oldDepth = GUI.depth;
             Color old = GUI.color;

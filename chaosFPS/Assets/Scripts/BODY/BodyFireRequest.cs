@@ -30,6 +30,22 @@ public sealed class BodyFireRequest : NetworkBehaviour
                MatchRoundController.LocalRoundActive;
     }
 
+    public void RequestHeldEquipment(BodyControlModePanel.Equipment selected)
+    {
+        if (CanRequestWeaponAction())
+            CmdSetHeldEquipment(selected);
+    }
+
+    [Command]
+    private void CmdSetHeldEquipment(BodyControlModePanel.Equipment selected)
+    {
+        if (!System.Enum.IsDefined(typeof(BodyControlModePanel.Equipment), selected))
+            return;
+
+        if (TryGetServerWeapon(out _, out var shooter, out _))
+            shooter.ServerSetHeldEquipment(selected);
+    }
+
     public void RequestFire(Vector3 direction)
     {
         if (CanRequestWeaponAction())
@@ -42,14 +58,25 @@ public sealed class BodyFireRequest : NetworkBehaviour
             CmdRequestReload();
     }
 
-
-    public void RequestGrenade(Vector3 direction)
+    public void RequestScope()
     {
-        if (CanRequestWeaponAction()) CmdRequestGrenade(direction);
+        if (CanRequestWeaponAction())
+            CmdRequestScope();
     }
 
     [Command]
-    private void CmdRequestGrenade(Vector3 direction)
+    private void CmdRequestScope()
+    {
+        if (TryGetServerWeapon(out _, out var shooter, out _))
+            shooter.ServerActivateScope();
+    }
+    public void RequestGrenade(Vector3 direction, bool tearGas = false)
+    {
+        if (CanRequestWeaponAction()) CmdRequestGrenade(direction, tearGas);
+    }
+
+    [Command]
+    private void CmdRequestGrenade(Vector3 direction, bool tearGas)
     {
         if (!TryGetServerWeapon(out _, out var shooter, out var weapon) || weapon.IsReloading)
         {
@@ -63,19 +90,18 @@ public sealed class BodyFireRequest : NetworkBehaviour
             TargetGrenadeResult(connectionToClient, false, "Invalid throw direction");
             return;
         }
-        if (!shooter.TryGetComponent<TeamGrenadeState>(out var stock) || stock.Prefab == null ||
-            stock.Prefab.GetComponent<NetworkIdentity>().assetId == 0)
+        if (!shooter.TryGetComponent<TeamGrenadeState>(out var stock))
+            return;
+
+        var prefab = tearGas ? stock.TearGasPrefab : stock.Prefab;
+        if (prefab == null || prefab.GetComponent<NetworkIdentity>().assetId == 0)
         {
-            TargetGrenadeResult(connectionToClient, false, "Grenade prefab is not configured");
+            TargetGrenadeResult(connectionToClient, false, "Throwable prefab is not configured");
             return;
         }
-        if (!stock.CanThrow)
-        {
-            TargetGrenadeResult(connectionToClient, false, "No grenades / wait briefly");
-            return;
-        }
-        float spawnRadius = stock.Prefab.GetComponent<SphereCollider>().radius *
-            Mathf.Abs(stock.Prefab.transform.localScale.x);
+
+        float spawnRadius = prefab.GetComponent<SphereCollider>().radius *
+            Mathf.Abs(prefab.transform.localScale.x);
         foreach (var obstacle in Physics.OverlapSphere(origin.position, spawnRadius,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
@@ -85,12 +111,18 @@ public sealed class BodyFireRequest : NetworkBehaviour
                 return;
             }
         }
-        var projectile = Instantiate(stock.Prefab, origin.position, Quaternion.LookRotation(direction));
+        bool consumed = tearGas ? stock.ServerTryConsumeTearGas() : stock.ServerTryConsume();
+        if (!consumed)
+        {
+            TargetGrenadeResult(connectionToClient, false, "No stock / wait briefly");
+            return;
+        }
+
+        var projectile = Instantiate(prefab, origin.position, Quaternion.LookRotation(direction));
         projectile.ServerInitialize(direction, shooter, this);
         NetworkServer.Spawn(projectile.gameObject);
-        stock.ServerTryConsume();
-        Debug.Log($"[Grenade] Thrown by {shooter.Team}; remaining {stock.Remaining}/{TeamGrenadeState.Capacity}", this);
-        TargetGrenadeResult(connectionToClient, true, "Grenade thrown");
+        shooter.RpcPlayGrenadeThrow();
+        TargetGrenadeResult(connectionToClient, true, tearGas ? "Tear gas thrown" : "Grenade thrown");
     }
 
     [TargetRpc]
@@ -148,6 +180,7 @@ public sealed class BodyFireRequest : NetworkBehaviour
         ball.ServerInitialize(direction, shooter, stock.ZonePrefab);
         NetworkServer.Spawn(ball.gameObject);
         stock.ServerConsume();
+        shooter.RpcPlayGrenadeThrow();
         Debug.Log($"[Mud] Thrown by {shooter.Team}; remaining {stock.Remaining}/2", this);
         TargetMudResult(connectionToClient, "Mud ball thrown");
     }
@@ -188,10 +221,11 @@ public sealed class BodyFireRequest : NetworkBehaviour
     [Command]
     private void CmdRequestReload()
     {
-        if (!TryGetServerWeapon(out _, out _, out var weapon))
+        if (!TryGetServerWeapon(out _, out var shooter, out var weapon) ||
+            !weapon.ServerTryStartReload())
             return;
 
-        weapon.ServerTryStartReload();
+        shooter.RpcPlayShotgunReload();
     }
 
     [Command]
@@ -225,6 +259,8 @@ public sealed class BodyFireRequest : NetworkBehaviour
         // 탄약, 장전 상태, 발사 간격은 팀 무기에서 확인.
         if (!weapon.ServerTryConsumeShot())
             return;
+
+        shooter.RpcPlayShotgunFire();
 
         direction.Normalize();
 

@@ -34,6 +34,9 @@ namespace ChaosFPS.Networking
         {
             base.OnStartClient();
 
+            if (!TryGetComponent<MatchRoundHud>(out _))
+                gameObject.AddComponent<MatchRoundHud>();
+
             if (isServer)
                 return;
 
@@ -101,36 +104,6 @@ namespace ChaosFPS.Networking
                 GameObject prefab = i == 4 ? bigRoomPresets[index] : smallRoomPresets[index];
                 roomInstances[i] = Instantiate(prefab, RoomCenters[i], Quaternion.identity, generatedMap);
             }
-        }
-
-        public bool TryStartSoloMap(LegMovement player)
-        {
-            if (Mirror.NetworkServer.active || Mirror.NetworkClient.active ||
-                !UsesRoomPresets || player == null ||
-                !player.TryGetComponent(out CharacterController controller))
-                return false;
-
-            int firstRoom = Random.Range(0, 4);
-            for (int attempt = 0; attempt < 8; attempt++)
-            {
-                ApplyRoomLayout(PickRoomLayout());
-                Physics.SyncTransforms();
-                for (int offset = 0; offset < 4; offset++)
-                {
-                    int room = (firstRoom + offset) % 4;
-                    if (!TryFindRoomSpawn(room, controller, out Pose spawn))
-                        continue;
-
-                    player.Teleport(spawn.position, spawn.rotation.eulerAngles.y);
-                    player.SetNetworkInputDriven(false);
-                    player.enabled = true;
-                    Debug.Log($"[Solo Map Test] Room {room + 1}, spawn {spawn.position}", player);
-                    return true;
-                }
-            }
-
-            RestoreRoomLayout();
-            return false;
         }
 
         private void HideForRoomLayout(GameObject obj)

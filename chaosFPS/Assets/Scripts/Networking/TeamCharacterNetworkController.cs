@@ -33,13 +33,72 @@ namespace ChaosFPS.Networking
         [SyncVar] private float synchronizedBodyYaw = -1f;
         [SyncVar(hook = nameof(OnSynchronizedHeadPitchChanged))]
         private float synchronizedHeadPitch;
+        [SyncVar]
+        private BodyControlModePanel.Equipment heldEquipment = BodyControlModePanel.Equipment.Gun;
 
+        [Server]
+        public void ServerSetHeldEquipment(BodyControlModePanel.Equipment selected)
+        {
+            heldEquipment = selected;
+        }
+
+        [ClientRpc]
+        public void RpcPlayGrenadeThrow()
+        {
+            if (bodyAim != null)
+                bodyAim.PlayGrenadeThrow();
+        }
+
+        [ClientRpc]
+        public void RpcPlayShotgunFire()
+        {
+            if (bodyAim != null)
+                bodyAim.PlayShotgunAnimation("Base Layer.Fire");
+        }
+
+        [ClientRpc]
+        public void RpcPlayShotgunReload()
+        {
+            if (bodyAim != null)
+                bodyAim.PlayShotgunAnimation("Base Layer.Reload");
+        }
         public ChaosTeam Team => synchronizedTeam;
         public PartRotationController PartRotation => partRotation;
         public LegMovement LegMovement => legMovement;
+        public Camera HeadCamera => headCamera;
         public BodyAim BodyAim => bodyAim;
         public BodyMapFireOrigin FireOrigin => fireOrigin;
         public CharacterHealth Health => health;
+
+        private double legControlsReversedUntil;
+
+        public bool AreLegControlsReversed => NetworkTime.time < legControlsReversedUntil;
+
+        [Server]
+        public void ServerApplyTearGas()
+        {
+            legControlsReversedUntil = NetworkTime.time + 3.0;
+        }
+        public const int ScopeCapacity = 2;
+        public const float ScopeDuration = 3f;
+        [SyncVar] private int scopeRemaining = ScopeCapacity;
+
+        public int ScopeRemaining => scopeRemaining;
+
+        [SyncVar] private double scopeActiveUntil;
+
+        public bool IsScopeActive => NetworkTime.time < scopeActiveUntil;
+        public float ScopeTimeRemaining => Mathf.Max(0f, (float)(scopeActiveUntil - NetworkTime.time));
+
+        [Server]
+        public void ServerActivateScope()
+        {
+            if (IsScopeActive || scopeRemaining <= 0)
+                return;
+
+            scopeRemaining--;
+            scopeActiveUntil = NetworkTime.time + ScopeDuration;
+        }
 
         private void Awake()
         {
@@ -54,6 +113,8 @@ namespace ChaosFPS.Networking
         {
             if (isClient && !isServer && partRotation != null && synchronizedBodyYaw >= 0f)
                 partRotation.SetBodyYaw(synchronizedBodyYaw);
+            if (isClient && bodyAim != null)
+                bodyAim.SetHeldEquipmentView(heldEquipment);
         }
 
         private void LateUpdate()
@@ -185,6 +246,9 @@ namespace ChaosFPS.Networking
         [Server]
         public void ServerResetRoundState()
         {
+            legControlsReversedUntil = 0;
+            scopeActiveUntil = 0;
+            scopeRemaining = ScopeCapacity;
             if (partRotation != null)
             {
                 partRotation.SetHeadRotation(0f, 0f);

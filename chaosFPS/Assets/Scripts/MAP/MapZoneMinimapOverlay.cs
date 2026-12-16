@@ -3,6 +3,7 @@ using Mirror;
 using nickmaltbie.MinimapTools.Icon;
 using nickmaltbie.MinimapTools.Minimap.Simple;
 using UnityEngine;
+using UnityEngine.UI;
 using ChaosFPS.Networking;
 
 [DisallowMultipleComponent]
@@ -11,13 +12,13 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
     [Header("Optional references")]
     [SerializeField] private SimpleStaticMinimap minimap;
     [SerializeField] private MapZoneMapData mapData;
-    [SerializeField] private MapZoneProgressionTest progression;
 
     [Header("Hide this icon from the Legs minimap")]
     [SerializeField] private AbstractSpriteIcon localPlayerIcon;
 
     private MapZoneMinimapGraphic graphic;
-    private MapZoneProgressionTest boundProgression;
+    private MapZoneMinimapGraphic zoneArtwork;
+    private Image mapFrame;
     private bool warnedMissingIcon;
     private RoleCameraController viewController;
 
@@ -25,7 +26,6 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
     {
         ResolveReferences();
         EnsureGraphic();
-        BindProgression();
         ConfigureGraphic();
         UpdateGraphicVisibility();
     }
@@ -34,7 +34,6 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
     {
         ResolveReferences();
         EnsureGraphic();
-        BindProgression();
         ConfigureGraphic();
         UpdateGraphicVisibility();
     }
@@ -54,22 +53,6 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         //RemoveLocalPlayerIcon();
     }
 
-    private void OnEnable()
-    {
-        ResolveReferences();
-        BindProgression();
-    }
-
-    private void OnDisable()
-    {
-        UnbindProgression();
-    }
-
-    private void OnDestroy()
-    {
-        UnbindProgression();
-    }
-
     private void ResolveReferences()
     {
         if (minimap == null)
@@ -77,9 +60,6 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
 
         if (mapData == null)
             mapData = FindObjectOfType<MapZoneMapData>(true);
-
-        if (progression == null)
-            progression = FindObjectOfType<MapZoneProgressionTest>(true);
 
         if (localPlayerIcon == null)
             localPlayerIcon = FindLocalPlayerIcon();
@@ -170,6 +150,23 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         }
 
         graphic.transform.SetAsLastSibling();
+        zoneArtwork = CreateLayer<MapZoneMinimapGraphic>("Forbidden zone artwork");
+        zoneArtwork.transform.SetSiblingIndex(graphic.transform.GetSiblingIndex());
+        mapFrame = CreateLayer<Image>("Minimap frame");
+        mapFrame.sprite = LegsMinimapArt.Frame;
+        mapFrame.raycastTarget = false;
+    }
+
+    private T CreateLayer<T>(string layerName) where T : Graphic
+    {
+        var layer = new GameObject(layerName, typeof(RectTransform), typeof(CanvasRenderer), typeof(T));
+        var rect = layer.GetComponent<RectTransform>();
+        rect.SetParent(graphic.transform.parent, false);
+        rect.anchorMin = ((RectTransform)graphic.transform).anchorMin;
+        rect.anchorMax = ((RectTransform)graphic.transform).anchorMax;
+        rect.offsetMin = ((RectTransform)graphic.transform).offsetMin;
+        rect.offsetMax = ((RectTransform)graphic.transform).offsetMax;
+        return layer.GetComponent<T>();
     }
 
     private void ConfigureGraphic()
@@ -177,7 +174,9 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         if (graphic == null || minimap == null || mapData == null)
             return;
 
-        graphic.Configure(minimap, mapData, progression);
+        graphic.Configure(minimap, mapData);
+        if (zoneArtwork != null)
+            zoneArtwork.Configure(minimap, mapData, drawZoneArtwork: true);
     }
 
     private void UpdateGraphicVisibility()
@@ -212,6 +211,10 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
 
         if (graphic.enabled != shouldShow)
             graphic.enabled = shouldShow;
+        if (zoneArtwork != null)
+            zoneArtwork.enabled = shouldShow && LegsMinimapArt.Atlas != null;
+        if (mapFrame != null)
+            mapFrame.enabled = shouldShow && mapFrame.sprite != null;
     }
 
     private void RemoveLocalPlayerIcon()
@@ -242,30 +245,4 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         }
     }
 
-    private void BindProgression()
-    {
-        if (progression == boundProgression)
-            return;
-
-        UnbindProgression();
-
-        boundProgression = progression;
-
-        if (boundProgression != null)
-            boundProgression.ZoneStatesChanged += OnZoneStatesChanged;
-    }
-
-    private void UnbindProgression()
-    {
-        if (boundProgression != null)
-            boundProgression.ZoneStatesChanged -= OnZoneStatesChanged;
-
-        boundProgression = null;
-    }
-
-    private void OnZoneStatesChanged()
-    {
-        if (graphic != null)
-            graphic.SetVerticesDirty();
-    }
 }

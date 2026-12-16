@@ -1,5 +1,6 @@
-﻿using Mirror;
+using Mirror;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using ChaosFPS.Body;
 using ChaosFPS.Networking;
 
@@ -15,6 +16,7 @@ public sealed class BodyControlModePanel : MonoBehaviour
     private static BodyControlModePanel instance;
     private static string notice = "";
     private static float noticeUntil;
+    public static string CurrentNotice => Time.unscaledTime < noticeUntil ? notice : "";
     private GUIStyle titleStyle, textStyle, buttonStyle;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -52,6 +54,9 @@ public sealed class BodyControlModePanel : MonoBehaviour
     private static void Toggle(Equipment item)
     {
         Selected = Selected == item ? Equipment.Gun : item;
+        if (NetworkClient.localPlayer != null &&
+            NetworkClient.localPlayer.TryGetComponent<BodyFireRequest>(out var weapon))
+            weapon.RequestHeldEquipment(Selected);
     }
 
     public static void ReadHandSelection(BodyHandInput.HandGesture gesture)
@@ -84,6 +89,16 @@ public sealed class BodyControlModePanel : MonoBehaviour
         if (Selected == Equipment.MudBall)
         {
             weapon.RequestMudBall(aim.GetAimRay().direction);
+            return;
+        }
+        if (Selected == Equipment.TearGas)
+        {
+            weapon.RequestGrenade(aim.GetAimRay().direction, tearGas: true);
+            return;
+        }
+        if (Selected == Equipment.Scope)
+        {
+            weapon.RequestScope();
             return;
         }
         notice = Selected + ": item effect not connected yet";
@@ -121,6 +136,12 @@ public sealed class BodyControlModePanel : MonoBehaviour
             ? stock.Remaining + "/" + TeamGrenadeState.Capacity : "not configured";
     }
 
+    public static void SelectMode(ControlMode mode)
+    {
+        if (instance != null)
+            instance.Choose(mode);
+    }
+
     private void Choose(ControlMode mode)
     {
         if (MatchStarted) return;
@@ -136,6 +157,11 @@ public sealed class BodyControlModePanel : MonoBehaviour
 
     private void OnGUI()
     {
+        GameUiFont.ApplyToGui();
+        bool matchStarted = MatchStarted;
+        if (SceneManager.GetActiveScene().name == MatchSceneNames.Lobby)
+            return;
+
         if (titleStyle == null)
         {
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold };
@@ -149,7 +175,7 @@ public sealed class BodyControlModePanel : MonoBehaviour
         float x = Screen.width / scale - 550f;
         try
         {
-            if (!MatchStarted)
+            if (!matchStarted)
             {
                 GUI.Box(new Rect(x, 20, 530, 210), GUIContent.none);
                 GUI.Label(new Rect(x + 16, 30, 500, 35), "BODY / CONTROL MODE", titleStyle);
@@ -162,18 +188,6 @@ public sealed class BodyControlModePanel : MonoBehaviour
                 GUI.backgroundColor = oldBackground;
                 GUI.Label(new Rect(x + 16, 150, 500, 65),
                     "Local setting / locked when the match starts.\nGrenades + mud enabled / other items: selection preview.", textStyle);
-            }
-            else if (NetworkClient.localPlayer.TryGetComponent<NetworkPlayerRoleState>(out var player) &&
-                player.Role == PlayerRole.Body)
-            {
-                GUI.Box(new Rect(x, 20, 530, 145), GUIContent.none);
-                GUI.Label(new Rect(x + 15, 28, 500, 35), UsesHand ? "HAND + VOICE" : "KEYBOARD + MOUSE", titleStyle);
-                GUI.Label(new Rect(x + 15, 67, 500, 30), "ITEM: " + Selected, textStyle);
-                GUI.Label(new Rect(x + 15, 100, 500, 55),
-                    Time.unscaledTime < noticeUntil ? notice :
-                    UsesHand
-                        ? (Selected == Equipment.Gun ? "Gesture select / voice use / fist reload" : "Gesture select / voice use")
-                        : (Selected == Equipment.Gun ? "U I O P: items (toggle) / R: reload" : "U I O P: items / same key: gun"), textStyle);
             }
         }
         finally
