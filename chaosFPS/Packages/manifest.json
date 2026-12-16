@@ -14,6 +14,7 @@
   ],
   "dependencies": {
     "com.adrenak.univoice": "4.12.0",
+    "com.dropecho.footstep": "https://github.com/dropecho/unity_footstep.git",
     "com.github.homuler.mediapipe": "file:LocalDependencies/com.github.homuler.mediapipe-0.16.3.tgz",
     "com.nickmaltbie.minimaptools": "https://github.com/nicholas-maltbie/MinimapTools.git#release/latest",
     "com.unity.animation.rigging": "1.2.1",

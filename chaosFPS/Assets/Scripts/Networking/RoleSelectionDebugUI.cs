@@ -14,14 +14,14 @@ namespace ChaosFPS.Networking
 
         private void OnGUI()
         {
-            // °¢ Å¬¶óÀÌ¾ðÆ®ÀÇ ÀÚ±â ÇÃ·¹ÀÌ¾î¿¡¼­¸¸ Ç¥½Ã
+            // ï¿½ï¿½ Å¬ï¿½ï¿½ï¿½Ì¾ï¿½Æ®ï¿½ï¿½ ï¿½Ú±ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾î¿¡ï¿½ï¿½ï¿½ï¿½ Ç¥ï¿½ï¿½
             if (NetworkLobbyPanel.IsActive || !isLocalPlayer || !NetworkClient.active)
                 return;
 
             if (roleState == null)
                 roleState = GetComponent<NetworkPlayerRoleState>();
 
-            if (roleState == null)
+            if (roleState == null || roleState.IsMatchStarted)
                 return;
 
             GUILayout.BeginArea(
@@ -29,13 +29,13 @@ namespace ChaosFPS.Networking
                 GUI.skin.box
             );
 
-            GUILayout.Label("¿ªÇÒ ¼±ÅÃ Å×½ºÆ®");
-            GUILayout.Label($"ÆÀ: {roleState.Team}");
-            GUILayout.Label($"ÇöÀç ¿ªÇÒ: {roleState.Role}");
+            GUILayout.Label("ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½×½ï¿½Æ®");
+            GUILayout.Label($"ï¿½ï¿½: {roleState.Team}");
+            GUILayout.Label($"ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½: {roleState.Role}");
 
             if (roleState.Team == ChaosTeam.Unassigned)
             {
-                GUILayout.Label("ÆÀ ¹èÁ¤À» ±â´Ù¸®´Â Áß...");
+                GUILayout.Label("ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ù¸ï¿½ï¿½ï¿½ ï¿½ï¿½...");
             }
             else
             {
@@ -43,7 +43,7 @@ namespace ChaosFPS.Networking
                 DrawRoleButton(PlayerRole.Body, "Body");
                 DrawRoleButton(PlayerRole.Legs, "Legs");
 
-                if (GUILayout.Button("¿ªÇÒ ¼±ÅÃ Ãë¼Ò"))
+                if (GUILayout.Button("ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½"))
                     roleState.RequestRole(PlayerRole.Unassigned);
             }
 
@@ -59,7 +59,7 @@ namespace ChaosFPS.Networking
             GUI.enabled = canSelect;
 
             string buttonLabel = taken && roleState.Role != requestedRole
-                ? $"{label} (¼±ÅÃµÊ)"
+                ? $"{label} (ï¿½ï¿½ï¿½Ãµï¿½)"
                 : label;
 
             if (GUILayout.Button(buttonLabel))

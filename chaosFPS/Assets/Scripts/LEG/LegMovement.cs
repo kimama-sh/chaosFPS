@@ -89,6 +89,17 @@ public class LegMovement : MonoBehaviour
         networkInputDriven = driven;
     }
 
+    public void ApplyNetworkYaw(float yaw)
+{
+    legYaw = Mathf.Repeat(yaw, 360f);
+
+    if (characterModel != null)
+    {
+        characterModel.rotation =
+            Quaternion.Euler(0f, legYaw, 0f);
+    }
+}
+
 
     // Can also be called by a network controller.
     public void Simulate(
@@ -296,6 +307,7 @@ public class LegMovement : MonoBehaviour
 
         verticalVelocity = 0f;
         sandMoveTime = 0f;
+        iceVelocity = Vector3.zero;
         CurrentSpeed = 0f;
         MoveAmount = 0f;
 

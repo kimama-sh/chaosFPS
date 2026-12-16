@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using nickmaltbie.MinimapTools.Minimap.Simple;
 using UnityEngine;
 using UnityEngine.UI;
+using Mirror;
 
 [DisallowMultipleComponent]
 public sealed class MapZoneMinimapGraphic : MaskableGraphic
@@ -62,41 +63,58 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
         foreach (MapZoneTile entry in zoneTiles)
             allMapTiles.Add(entry.Tile);
 
-        // ¸Ê ¿ÜºÎ¿Í ¿¬°áµÈ ºó °ø°£À» Ã£´Â´Ù.
-        // ÀÌ °ø°£ ÂÊ °æ°è¸¸ ±×·Á ³»ºÎ º®¡¤µÑ·¯½ÎÀÎ ºó °ø°£ÀÇ ¼±À» Á¦¿ÜÇÑ´Ù.
+        // ï¿½ï¿½ ï¿½ÜºÎ¿ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Ã£ï¿½Â´ï¿½.
+        // ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½è¸¸ ï¿½×·ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ·ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½.
         HashSet<Vector2Int> exteriorEmptyTiles =
             FindExteriorEmptyTiles(allMapTiles);
 
-        // ±İÁö ¿¹Á¤¡¤È°¼º Å¸ÀÏÀ» ±×¸°´Ù.
-        if (progression != null)
+        // ì˜¨ë¼ì¸ê³¼ ì˜¤í”„ë¼ì¸ì˜ ê¸ˆì§€êµ¬ì—­ ë°ì´í„° êµ¬ë¶„
+        bool isOnline = NetworkClient.active || NetworkServer.active;
+
+        NetworkZoneProgression networkProgression =
+            NetworkZoneProgression.Instance;
+
+        // ê¸ˆì§€ ì˜ˆì •Â·í™œì„± íƒ€ì¼ì„ ê·¸ë¦°ë‹¤.
+        if (isOnline ? networkProgression != null : progression != null)
         {
             foreach (MapZoneTile entry in zoneTiles)
             {
+                if (!MapZoneDefinition.IsBanEligible(entry.Zone))
+                    continue;
+
+                bool isActive = isOnline
+                    ? networkProgression.IsZoneActive(entry.Zone)
+                    : progression.IsZoneActive(entry.Zone);
+
+                bool isPreview = isOnline
+                    ? networkProgression.IsZonePreview(entry.Zone)
+                    : progression.IsZonePreview(entry.Zone);
+
                 Color tileColor;
 
-                if (progression.IsZoneActive(entry.Zone))
+                if (isActive)
                 {
-                    tileColor = new Color(1f, 0.08f, 0.08f, 0.68f);
+                    tileColor = new Color(
+                        1f, 0.08f, 0.08f, 0.68f);
                 }
-                else if (progression.IsZonePreview(entry.Zone))
+                else if (isPreview)
                 {
-                    tileColor = new Color(1f, 0.72f, 0.08f, 0.62f);
+                    tileColor = new Color(
+                        1f, 0.72f, 0.08f, 0.62f);
                 }
                 else
                 {
                     continue;
                 }
 
-                // Áß¾Ó ±¸¿ªÀº ÃÖÁ¾ ÀüÅõ ±¸¿ªÀÌ¹Ç·Î Ç¥½ÃÇÏÁö ¾Ê´Â´Ù.
-                if (!MapZoneDefinition.IsBanEligible(entry.Zone))
-                    continue;
+                Vector2[] corners =
+                    GetTileLocalCorners(entry.Tile, rect);
 
-                Vector2[] corners = GetTileLocalCorners(entry.Tile, rect);
                 AddQuad(vertexHelper, corners, tileColor);
             }
         }
 
-        // ¸Ê ¿ÜºÎ¿Í ¿¬°áµÈ ºó °ø°£¿¡ Á¢ÇÑ ¿Ü°û °æ°è¸¸ ±×¸°´Ù.
+        // ï¿½ï¿½ ï¿½ÜºÎ¿ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ü°ï¿½ ï¿½ï¿½è¸¸ ï¿½×¸ï¿½ï¿½ï¿½.
         foreach (MapZoneTile entry in zoneTiles)
         {
             Vector2Int tile = entry.Tile;
@@ -163,7 +181,7 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
                 maxY = tile.y;
         }
 
-        // ÀüÃ¼ ¸Êº¸´Ù ÇÑ Ä­ ³ĞÀº °Ë»ö ¿µ¿ªÀ» ¸¸µé¾î ¹Ù±ù¿¡¼­ flood fillÇÑ´Ù.
+        // ï¿½ï¿½Ã¼ ï¿½Êºï¿½ï¿½ï¿½ ï¿½ï¿½ Ä­ ï¿½ï¿½ï¿½ï¿½ ï¿½Ë»ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ù±ï¿½ï¿½ï¿½ï¿½ï¿½ flood fillï¿½Ñ´ï¿½.
         int searchMinX = minX - 1;
         int searchMaxX = maxX + 1;
         int searchMinY = minY - 1;

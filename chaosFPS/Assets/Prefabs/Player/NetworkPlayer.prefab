@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 7986803389215611016}
   - component: {fileID: 6488345545290150826}
   - component: {fileID: 2053863899184605680}
+  - component: {fileID: 4731128371910902872}
   m_Layer: 0
   m_Name: NetworkPlayer
   m_TagString: Untagged
@@ -203,6 +204,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0059c8351cd6109448a1a832eb7f4c86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
+--- !u!114 &4731128371910902872
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 599263493176113501}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd207925e02cba74296d984ae4d695af, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   syncDirection: 0

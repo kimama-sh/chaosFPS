@@ -536,6 +536,26 @@ namespace ChaosFPS.Networking
 
         private static bool CanStart(List<NetworkPlayerRoleState> players)
         {
+            // 개발자용 2인 테스트
+            if (TwoPlayerTestSettings.Enabled &&
+                players.Count == 2)
+            {
+                int testTeamA = CountTeam(players, ChaosTeam.TeamA);
+                int testTeamB = CountTeam(players, ChaosTeam.TeamB);
+
+                if (testTeamA != 1 || testTeamB != 1)
+                    return false;
+
+                foreach (NetworkPlayerRoleState player in players)
+                {
+                    if (player.Role != PlayerRole.Legs)
+                        return false;
+                }
+
+                return true;
+            }
+
+            // 기존 6인 게임 시작 조건
             if (players.Count != TeamCapacity * 2)
                 return false;
 
@@ -553,7 +573,7 @@ namespace ChaosFPS.Networking
             }
 
             return HasCompleteRoleSet(players, ChaosTeam.TeamA) &&
-                   HasCompleteRoleSet(players, ChaosTeam.TeamB);
+                HasCompleteRoleSet(players, ChaosTeam.TeamB);
         }
 
         private static bool HasCompleteRoleSet(

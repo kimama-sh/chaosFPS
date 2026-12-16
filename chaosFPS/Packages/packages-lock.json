@@ -32,6 +32,13 @@
       },
       "url": "https://registry.npmjs.org"
     },
+    "com.dropecho.footstep": {
+      "version": "https://github.com/dropecho/unity_footstep.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "2e3620087499c86b45b83811739f9a7e0db5d7c0"
+    },
     "com.github.homuler.mediapipe": {
       "version": "file:LocalDependencies/com.github.homuler.mediapipe-0.16.3.tgz",
       "depth": 0,

@@ -3,6 +3,7 @@ using Mirror;
 using nickmaltbie.MinimapTools.Icon;
 using nickmaltbie.MinimapTools.Minimap.Simple;
 using UnityEngine;
+using ChaosFPS.Networking;
 
 [DisallowMultipleComponent]
 public sealed class MapZoneMinimapOverlay : MonoBehaviour
@@ -88,7 +89,7 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
 
     private AbstractSpriteIcon FindLocalPlayerIcon()
     {
-        // ³×Æ®¿öÅ© ÇÃ·¹ÀÌ¿¡¼­´Â ·ÎÄÃ ÇÃ·¹ÀÌ¾îÀÇ ¾ÆÀÌÄÜÀ» ¿ì¼± Ã£´Â´Ù.
+        // ï¿½ï¿½Æ®ï¿½ï¿½Å© ï¿½Ã·ï¿½ï¿½Ì¿ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ì¼± Ã£ï¿½Â´ï¿½.
         if (NetworkClient.localPlayer != null)
         {
             AbstractSpriteIcon networkIcon =
@@ -99,7 +100,7 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
                 return networkIcon;
         }
 
-        // ¿ÀÇÁ¶óÀÎ µğ¹ö±×¿¡¼­´Â PlayerRootÀÇ RoleCameraController¸¦ ÀÌ¿ëÇØ Ã£´Â´Ù.
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½×¿ï¿½ï¿½ï¿½ï¿½ï¿½ PlayerRootï¿½ï¿½ RoleCameraControllerï¿½ï¿½ ï¿½Ì¿ï¿½ï¿½ï¿½ Ã£ï¿½Â´ï¿½.
         RoleCameraController[] controllers =
             FindObjectsOfType<RoleCameraController>(true);
 
@@ -184,13 +185,30 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         if (graphic == null)
             return;
 
-        ResolveViewController();
+        bool shouldShow = false;
 
-        // RoleCameraController´Â ÇöÀç Legs HUD¸¦ Debug ½ÃÁ¡¿¡¼­¸¸ ÄÒ´Ù.
-        // ±¸¿ª ±×·¡ÇÈµµ °°Àº Á¶°ÇÀ» Àû¿ëÇØ Head/Body È­¸é¿¡¼­´Â ±×¸®Áö ¾Ê´Â´Ù.
-        bool shouldShow =
-            viewController != null &&
-            viewController.CurrentView == RoleCameraController.ViewRole.Debug;
+        if (NetworkClient.active || NetworkServer.active)
+        {
+            // ì˜¨ë¼ì¸ì—ì„œëŠ” ë‹¤ë¦¬ ë‹´ë‹¹ìì—ê²Œë§Œ í‘œì‹œ
+            if (NetworkClient.localPlayer != null &&
+                NetworkClient.localPlayer.TryGetComponent(
+                    out NetworkPlayerRoleState player))
+            {
+                shouldShow =
+                    player.IsMatchStarted &&
+                    player.Role == PlayerRole.Legs;
+            }
+        }
+        else
+        {
+            // ê¸°ì¡´ ì˜¤í”„ë¼ì¸ í…ŒìŠ¤íŠ¸ ë°©ì‹ ìœ ì§€
+            ResolveViewController();
+
+            shouldShow =
+                viewController != null &&
+                viewController.CurrentView ==
+                    RoleCameraController.ViewRole.Debug;
+        }
 
         if (graphic.enabled != shouldShow)
             graphic.enabled = shouldShow;
@@ -206,8 +224,8 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
 
         if (localPlayerIcon != null)
         {
-            // ¾ÆÀÌÄÜ ÄÄÆ÷³ÍÆ®³ª ÇÃ·¹ÀÌ¾î ¿ÀºêÁ§Æ®´Â À¯ÁöÇÏ°í,
-            // ÀÌ Legs ¹Ì´Ï¸Ê¿¡¼­¸¸ ·ÎÄÃ ÇÃ·¹ÀÌ¾î ¾ÆÀÌÄÜÀ» Á¦°ÅÇÑ´Ù.
+            // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½,
+            // ï¿½ï¿½ Legs ï¿½Ì´Ï¸Ê¿ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½.
             minimap.RemoveIcon(localPlayerIcon);
             return;
         }
@@ -215,9 +233,9 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         if (!warnedMissingIcon)
         {
             Debug.LogWarning(
-                "[MapZoneMinimapOverlay] ·ÎÄÃ ÇÃ·¹ÀÌ¾îÀÇ AbstractSpriteIconÀ» Ã£Áö ¸øÇß½À´Ï´Ù. " +
-                "NetworkClient.localPlayer ¶Ç´Â È°¼º RoleCameraController ¾Æ·¡¿¡ " +
-                "¾ÆÀÌÄÜ ÄÄÆ÷³ÍÆ®°¡ ÀÖ´ÂÁö È®ÀÎÇÏ¼¼¿ä.",
+                "[MapZoneMinimapOverlay] ï¿½ï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ï¿½ï¿½ AbstractSpriteIconï¿½ï¿½ Ã£ï¿½ï¿½ ï¿½ï¿½ï¿½ß½ï¿½ï¿½Ï´ï¿½. " +
+                "NetworkClient.localPlayer ï¿½Ç´ï¿½ È°ï¿½ï¿½ RoleCameraController ï¿½Æ·ï¿½ï¿½ï¿½ " +
+                "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Ö´ï¿½ï¿½ï¿½ È®ï¿½ï¿½ï¿½Ï¼ï¿½ï¿½ï¿½.",
                 this);
 
             warnedMissingIcon = true;

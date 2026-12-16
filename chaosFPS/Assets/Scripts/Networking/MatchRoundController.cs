@@ -42,6 +42,14 @@ namespace ChaosFPS.Networking
         [SyncVar] private ChaosTeam lastRoundWinner = ChaosTeam.Unassigned;
         [SyncVar] private ChaosTeam matchWinner = ChaosTeam.Unassigned;
 
+        [Header("Round Terrain")]
+        [SerializeField] private RoundTerrainLayout roundTerrain;
+
+        [SyncVar(hook = nameof(OnTerrainSeedChanged))]
+        private int terrainSeed;
+
+        private int appliedTerrainSeed;
+
         private float transitionAt;
 
         private TeamCharacterNetworkController teamACharacter;
@@ -319,6 +327,7 @@ namespace ChaosFPS.Networking
             {
                 return false;
             }
+            RandomizeNetworkTerrain();
 
             ResetCharacterForRound(
                 teamACharacter,
@@ -354,10 +363,6 @@ namespace ChaosFPS.Networking
             CharacterController characterController =
                 character.GetComponent<CharacterController>();
 
-            bool wasControllerEnabled =
-                characterController != null &&
-                characterController.enabled;
-
             if (characterController != null)
                 characterController.enabled = false;
 
@@ -372,10 +377,27 @@ namespace ChaosFPS.Networking
                 spawnRotation
             );
 
+            if (character.LegMovement != null)
+            {
+                character.LegMovement.Teleport(
+                    spawnPosition,
+                    spawnRotation.eulerAngles.y
+                );
+            }
+
             character.ServerResetRoundState();
 
             if (characterController != null)
-                characterController.enabled = wasControllerEnabled;
+                characterController.enabled = true;
+
+            if (character.TryGetComponent<NetworkTransformBase>(
+                out var networkTransform))
+            {
+                networkTransform.ServerTeleport(
+                    spawnPosition,
+                    spawnRotation
+                );
+            }
         }
 
         private void ClearRoundInputs()
@@ -392,5 +414,49 @@ namespace ChaosFPS.Networking
                     player.ServerClearRoundInputs();
             }
         }
+        [Server]
+        private void RandomizeNetworkTerrain()
+        {
+            int newSeed;
+
+            do
+            {
+                newSeed = UnityEngine.Random.Range(1, int.MaxValue);
+            }
+            while (newSeed == terrainSeed);
+
+            terrainSeed = newSeed;
+
+            ApplyNetworkTerrainSeed(terrainSeed);
+        }
+
+        private void OnTerrainSeedChanged(int previous, int current)
+        {
+            if (!isServer)
+                ApplyNetworkTerrainSeed(current);
+        }
+
+        private void ApplyNetworkTerrainSeed(int seed)
+        {
+            if (seed == 0 || seed == appliedTerrainSeed)
+                return;
+
+            if (roundTerrain == null)
+            {
+                Debug.LogWarning("[Terrain] RoundTerrainLayout is missing.");
+                return;
+            }
+
+            roundTerrain.ApplySeed(seed);
+            appliedTerrainSeed = seed;
+
+            Debug.Log($"[Terrain] Applied Seed: {seed}");
+
+            foreach (MapZoneId zone in MapZoneDefinition.AllZones)
+            {
+                Debug.Log($"[Terrain] {zone}: {roundTerrain.GetTerrain(zone)}");
+            }
+        }
     }
+
 }
