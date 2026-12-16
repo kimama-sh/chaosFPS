@@ -22759,6 +22759,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 931474749}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &938329651
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 938329653}
+  - component: {fileID: 938329652}
+  m_Layer: 0
+  m_Name: RandomPortalManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &938329652
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 938329651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0671fbe0b5a69104d93aad106f432c74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mapData: {fileID: 683191479}
+  zoneProgression: {fileID: 586290799}
+  allowBannedZone: 1
+  portalCooldown: 15
+--- !u!4 &938329653
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 938329651}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 6.081389, y: 0.5141696, z: 4.677075}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &939341207
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -37551,6 +37599,7 @@ GameObject:
   - component: {fileID: 4300001541}
   - component: {fileID: 4300001542}
   - component: {fileID: 4300001543}
+  - component: {fileID: 4300001544}
   m_Layer: 0
   m_Name: PlayerRoot
   m_TagString: Untagged
@@ -53200,6 +53249,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   listenPort: 17841
   requireApplicationFocus: 0
+--- !u!114 &4300001544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1557884811}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cd1dab07b4715044b70329742d2d6c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &4300001575
 GameObject:
   m_ObjectHideFlags: 0
@@ -53538,3 +53599,4 @@ SceneRoots:
   - {fileID: 1131612581}
   - {fileID: 1148671634}
   - {fileID: 574021608}
+  - {fileID: 938329653}
