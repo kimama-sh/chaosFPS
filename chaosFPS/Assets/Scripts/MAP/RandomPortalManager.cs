@@ -50,8 +50,19 @@ public class RandomPortalManager : MonoBehaviour
         if (mapData == null)
             return;
 
-        if (!allowBannedZone && zoneProgression == null)
-            return;
+        if (!allowBannedZone)
+        {
+            if (NetworkServer.active)
+            {
+                if (NetworkZoneProgression.Instance == null)
+                    return;
+            }
+            else
+            {
+                if (zoneProgression == null)
+                    return;
+            }
+        }
 
         Physics.SyncTransforms();
 
@@ -134,6 +145,26 @@ public class RandomPortalManager : MonoBehaviour
         previousTouching = currentTouching;
     }
 
+    private bool IsDestinationBanned(MapZoneId zone)
+    {
+        if (allowBannedZone)
+            return false;
+
+        // 온라인 금지구역 확인
+        if (NetworkServer.active)
+        {
+            NetworkZoneProgression progression =
+                NetworkZoneProgression.Instance;
+
+            return progression == null ||
+                progression.IsZoneActive(zone);
+        }
+
+        // 오프라인 금지구역 확인
+        return zoneProgression == null ||
+            zoneProgression.IsZoneActive(zone);
+    }
+
     private void Warp(
         LegMovement player,
         PortalMinimapMarker currentPortal,
@@ -164,12 +195,9 @@ public class RandomPortalManager : MonoBehaviour
             if (!MapZoneDefinition.IsSpawnZone(zone))
                 continue;
 
-            // 금지구역 제외 옵션
-            if (!allowBannedZone &&
-                zoneProgression.IsZoneActive(zone))
-            {
+            // 온라인 및 오프라인 금지구역 제외
+            if (IsDestinationBanned(zone))
                 continue;
-            }
 
             destinations.Add(arrival);
         }
