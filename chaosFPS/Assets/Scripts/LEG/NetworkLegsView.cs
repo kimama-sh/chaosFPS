@@ -10,6 +10,8 @@ public sealed class NetworkLegsView : MonoBehaviour
     private RoleCameraController roleCamera;
     private LegMovement legMovement;
 
+    private LegAnimation legAnimation;
+
     private Collider[] proxyColliders;
     private Renderer[] proxyRenderers;
 
@@ -29,6 +31,8 @@ public sealed class NetworkLegsView : MonoBehaviour
     {
         roleCamera = GetComponent<RoleCameraController>();
         legMovement = GetComponent<LegMovement>();
+
+        legAnimation = GetComponent<LegAnimation>();
 
         proxyColliders =
             GetComponentsInChildren<Collider>(true);
@@ -115,6 +119,20 @@ public sealed class NetworkLegsView : MonoBehaviour
                     character.LegMovement.LegYaw,
                     0f
                 );
+        }
+
+        // 실제 온라인 캐릭터의 이동 속도를
+        // 실루엣 애니메이션에 전달
+        if (legAnimation != null)
+        {
+            NetworkLegSpeed speedSource =
+                character.GetComponent<NetworkLegSpeed>();
+
+            float speed = speedSource != null
+                ? speedSource.CurrentSpeed
+                : character.LegMovement.CurrentSpeed;
+
+            legAnimation.SetExternalSpeed(speed);
         }
 
         if (!legsViewActive)
@@ -214,6 +232,9 @@ public sealed class NetworkLegsView : MonoBehaviour
     private void RestoreOfflineRig()
     {
         HideLegsView();
+
+        if (legAnimation != null)
+            legAnimation.ClearExternalSpeed();
 
         networkRigActive = false;
 

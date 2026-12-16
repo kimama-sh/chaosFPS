@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class LegAnimation : MonoBehaviour
@@ -12,6 +11,10 @@ public class LegAnimation : MonoBehaviour
 
     private static readonly int SpeedHash =
         Animator.StringToHash("Speed");
+
+    private NetworkLegSpeed networkLegSpeed;
+    private bool useExternalSpeed;
+    private float externalSpeed;
 
     private void Awake()
     {
@@ -29,6 +32,20 @@ public class LegAnimation : MonoBehaviour
         {
             animator.applyRootMotion = false;
         }
+
+        networkLegSpeed = GetComponent<NetworkLegSpeed>();
+    }
+
+    public void SetExternalSpeed(float speed)
+    {
+        useExternalSpeed = true;
+        externalSpeed = Mathf.Max(0f, speed);
+    }
+
+    public void ClearExternalSpeed()
+    {
+        useExternalSpeed = false;
+        externalSpeed = 0f;
     }
 
     private void Update()
@@ -37,6 +54,17 @@ public class LegAnimation : MonoBehaviour
             return;
 
         float speed = legMovement.CurrentSpeed;
+
+        if (useExternalSpeed)
+        {
+            speed = externalSpeed;
+        }
+        else if (networkLegSpeed != null &&
+                 networkLegSpeed.isClient &&
+                 !networkLegSpeed.isServer)
+        {
+            speed = networkLegSpeed.CurrentSpeed;
+        }
 
         if (speed < 0.05f)
         {
