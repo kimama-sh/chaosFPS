@@ -33,12 +33,16 @@ namespace ChaosFPS.Networking
         public override void OnStartClient()
         {
             base.OnStartClient();
+
             if (isServer)
                 return;
+
             if (roomLayout != 0)
                 ApplyRoomLayout(roomLayout);
             else
                 RestoreRoomLayout();
+
+            ApplyNetworkTerrainSeed(terrainSeed);
         }
 
         private void OnRoomLayoutChanged(int previous, int current)

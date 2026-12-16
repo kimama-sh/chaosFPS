@@ -10,6 +10,7 @@ public sealed class MinimapRadarSweep : MonoBehaviour
     [SerializeField] private AbstractSpriteIcon playerIcon;
     [SerializeField, Min(1f)] private float radius = 140f;
     [SerializeField, Min(0.1f)] private float secondsPerTurn = 3f;
+
     [Header("Footprint Detection")]
     [SerializeField] private FootstepHistory ownFootprints;
     [SerializeField] private FootstepHistory enemyFootprints;
@@ -65,14 +66,18 @@ public sealed class MinimapRadarSweep : MonoBehaviour
 
                 byte alpha = (byte)Mathf.RoundToInt(
                     255f * (scanLine + trail) * edgeFade);
+
                 pixels[y * size + x] = new Color32(120, 228, 172, alpha);
             }
         }
 
         texture.SetPixels32(pixels);
         texture.Apply();
+
         sprite = Sprite.Create(
-            texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            texture,
+            new Rect(0, 0, size, size),
+            new Vector2(0.5f, 0.5f));
 
         image.sprite = sprite;
         image.color = Color.white;
@@ -111,6 +116,7 @@ public sealed class MinimapRadarSweep : MonoBehaviour
         Vector2 uv = minimap.GetMinimapPosition(playerIcon.GetWorldSpace());
         Rect bounds = mapBackground.rect;
         Vector2 point = bounds.min + Vector2.Scale(uv, bounds.size);
+
         radar.position = mapBackground.TransformPoint(point);
     }
 
@@ -200,6 +206,8 @@ public sealed class MinimapRadarSweep : MonoBehaviour
             Color tint = image.color;
             tint.a = alpha;
             image.color = tint;
-        }, 1f, 0f, 1.5f).setOnComplete(() => Destroy(marker));
+
+        }, 1f, 0f, 1.5f)
+        .setOnComplete(() => Destroy(marker));
     }
 }

@@ -13147,6 +13147,54 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.6, y: 3, z: 4.396}
   m_Center: {x: 0, y: 1.5, z: 0}
+--- !u!1 &574021606
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 574021608}
+  - component: {fileID: 574021607}
+  m_Layer: 0
+  m_Name: RoundTerrainnLayout
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &574021607
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574021606}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7085ac067d95464899ca67083749fd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mapData: {fileID: 683191479}
+  mudMaterial: {fileID: 2100000, guid: 5bc92137453641c499698b3837f80278, type: 2}
+  iceMaterial: {fileID: 2100000, guid: de0999d1f6fceda4383392c13e68cbaa, type: 2}
+  sandMaterial: {fileID: 2100000, guid: 5ca366e837c8a9740ae94d2eea561036, type: 2}
+--- !u!4 &574021608
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574021606}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 6.081389, y: 0.5141696, z: 4.677075}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &576266268
 GameObject:
   m_ObjectHideFlags: 0
@@ -27632,6 +27680,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 74699acbaa675324f8f0519bdb99bf82, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  roundTerrain: {fileID: 0}
   showOverlay: 1
   soloMapTest: 1
 --- !u!4 &1131612581
@@ -37565,6 +37614,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de364c90721252f4cb96731a3960f79c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  roundTerrain: {fileID: 0}
   inputSource: {fileID: 871279469}
   characterModel: {fileID: 740468901}
   walkSpeed: 3.5
@@ -37573,6 +37623,8 @@ MonoBehaviour:
   jumpHeight: 1
   gravity: -20
   TerrainSpeedMultiplier: 1
+  sandStartMultiplier: 0.5
+  sandAccelerationTime: 0.6
 --- !u!114 &1557884816
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -41902,7 +41954,9 @@ MonoBehaviour:
   playerIcon: {fileID: 4300001540}
   radius: 140
   secondsPerTurn: 4
-  radarTestPoint: {fileID: 1148671634}
+  ownFootprints: {fileID: 0}
+  enemyFootprints: {fileID: 0}
+  showOwnFootprintsForTest: 1
   testFootprintSprite: {fileID: 21300000, guid: fdcbadb992f38a348b2bacb1571529a0, type: 3}
 --- !u!114 &1728299655
 MonoBehaviour:
@@ -43317,6 +43371,7 @@ MonoBehaviour:
   syncDirection: 0
   syncMode: 0
   syncInterval: 0
+  roundTerrain: {fileID: 574021607}
   generatedMap: {fileID: 683191480}
   smallRoomPresets:
   - {fileID: 6382227205055295094, guid: 7a911c11ecde913468d2977d60d2046d, type: 3}
@@ -53482,3 +53537,4 @@ SceneRoots:
   - {fileID: 1347996848}
   - {fileID: 1131612581}
   - {fileID: 1148671634}
+  - {fileID: 574021608}
