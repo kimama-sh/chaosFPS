@@ -24,6 +24,7 @@ public sealed class BodyFireRequest : NetworkBehaviour
     private bool CanRequestWeaponAction()
     {
         return isLocalPlayer &&
+               !MatchRoundHud.ExitMenuOpen &&
                TryGetComponent<NetworkPlayerRoleState>(out var player) &&
                player.Role == PlayerRole.Body &&
                player.IsMatchStarted &&

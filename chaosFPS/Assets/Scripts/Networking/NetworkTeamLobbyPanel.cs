@@ -14,6 +14,7 @@ namespace ChaosFPS.Networking
         private static readonly Color Amber = new Color32(234, 189, 117, 255);
 
         private bool showRoster;
+        private bool exitMenuOpen;
         private NetworkManager manager;
 
         private readonly List<Texture2D> generatedTextures =
@@ -35,6 +36,17 @@ namespace ChaosFPS.Networking
         private void Awake()
         {
             manager = NetworkManager.singleton;
+        }
+
+        private void Update()
+        {
+            if (!Input.GetKeyDown(KeyCode.Escape) ||
+                ThirdPartyLicensePanel.IsOpen || ThirdPartyLicensePanel.HandledEscapeThisFrame)
+                return;
+
+            NetworkPlayerRoleState local = GetLocalPlayerState();
+            if (local == null || !local.IsMatchStarted)
+                exitMenuOpen = !exitMenuOpen;
         }
 
         private void OnDestroy()
@@ -70,12 +82,19 @@ namespace ChaosFPS.Networking
             var players = GetPlayers();
             bool isHost = manager != null && manager.mode == NetworkManagerMode.Host;
             Matrix4x4 previousMatrix = GUI.matrix;
+            bool wasEnabled = GUI.enabled;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
 
             try
             {
                 LobbyArtwork.Draw(LobbyArtwork.Header, new Rect(0f, 0f, width, 65f));
                 GUI.Label(new Rect(34f, 0f, 470f, 65f), "대환장 FPS", titleStyle);
+                GUI.enabled = wasEnabled && !exitMenuOpen;
+                if (DrawModeButton(new Rect(width - 788f, 13f, 180f, 37f), "게임 종료", false))
+                {
+                    exitMenuOpen = true;
+                    GUI.enabled = false;
+                }
                 if (DrawModeButton(new Rect(width - 590f, 13f, 180f, 37f), "라이선스", false))
                     ThirdPartyLicensePanel.Open();
                 var connectionBadge = new Rect(width - 392f, 13f, 170f, 37f);
@@ -131,11 +150,36 @@ namespace ChaosFPS.Networking
                 }
 
                 DrawStartButton(local, players, isHost, width, height);
+                GUI.enabled = wasEnabled;
+                if (exitMenuOpen)
+                    DrawExitMenu(width, height, isHost);
             }
             finally
             {
                 GUI.matrix = previousMatrix;
+                GUI.enabled = wasEnabled;
             }
+        }
+
+        private void DrawExitMenu(float width, float height, bool isHost)
+        {
+            var rect = new Rect((width - 440f) * 0.5f, (height - 174f) * 0.5f, 440f, 174f);
+            Color previousColor = GUI.color;
+            GUI.color = Muted;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = Shell;
+            GUI.DrawTexture(new Rect(rect.x + 1f, rect.y + 1f, rect.width - 2f, rect.height - 2f),
+                Texture2D.whiteTexture);
+            GUI.color = previousColor;
+            DrawLabel(new Rect(rect.x + 24f, rect.y + 14f, rect.width - 48f, 32f),
+                "게임 종료", sectionStyle, Ink);
+            DrawLabel(new Rect(rect.x + 24f, rect.y + 54f, rect.width - 48f, 30f),
+                isHost ? "종료하면 모든 참가자의 연결이 끊깁니다." : "게임을 종료할까요?",
+                noteStyle, Ink);
+            if (DrawModeButton(new Rect(rect.x + 24f, rect.y + 108f, 188f, 42f), "취소", false))
+                exitMenuOpen = false;
+            if (DrawModeButton(new Rect(rect.x + 228f, rect.y + 108f, 188f, 42f), "종료", true))
+                MatchRoundHud.QuitGame();
         }
 
         private void DrawTeamCard(Rect rect, ChaosTeam team, List<NetworkPlayerRoleState> players,

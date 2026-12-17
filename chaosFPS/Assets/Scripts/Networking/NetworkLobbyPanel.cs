@@ -41,7 +41,8 @@ namespace ChaosFPS.Networking
              activePanel.portField.isFocused);
 
         public static bool BlocksAim(Vector2 pointer) =>
-            IsActive && RectTransformUtility.RectangleContainsScreenPoint(activePanel.panel, pointer);
+            MatchRoundHud.BlocksAim(pointer) ||
+            (IsActive && RectTransformUtility.RectangleContainsScreenPoint(activePanel.panel, pointer));
 
         private void Awake()
         {

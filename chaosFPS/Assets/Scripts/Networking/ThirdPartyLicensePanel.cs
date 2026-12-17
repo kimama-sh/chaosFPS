@@ -73,7 +73,17 @@ namespace ChaosFPS.Networking
             if (instance == this) instance = null;
         }
         private void OnSceneChanged(Scene oldScene, Scene newScene) { Close(); }
-        private void Update() { if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) Close(); }
+        internal static bool HandledEscapeThisFrame => escapeFrame == Time.frameCount;
+        private static int escapeFrame = -1;
+
+        private void Update()
+        {
+            if (IsOpen && Input.GetKeyDown(KeyCode.Escape))
+            {
+                escapeFrame = Time.frameCount;
+                Close();
+            }
+        }
         private void Close() { if (canvas != null) canvas.gameObject.SetActive(false); }
 
         private void Build()
