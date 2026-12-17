@@ -56,6 +56,7 @@ namespace ChaosFPS.Body
 
         private void Awake()
         {
+            ConfigureEquipmentLayers();
             shotgun = GetComponentInParent<TeamShotgunState>();
             teamCharacter = GetComponentInParent<TeamCharacterNetworkController>();
             grenades = GetComponentInParent<TeamGrenadeState>();
@@ -80,6 +81,29 @@ namespace ChaosFPS.Body
 
             leftHandGripPosition = leftHandTarget.localPosition;
             leftHandGripRotation = leftHandTarget.localRotation;
+        }
+
+        private void ConfigureEquipmentLayers()
+        {
+            // BODY cameras exclude RemoteCharacter; HEAD and debug cameras include it.
+            // Equipment has separate model roots, so it does not inherit the mannequin's layer.
+            int worldLayer = LayerMask.NameToLayer("RemoteCharacter");
+            if (worldLayer >= 0)
+            {
+                SetVisualLayer(weaponWorldRoot, worldLayer);
+                SetVisualLayer(heldGrenade, worldLayer);
+                SetVisualLayer(heldMudBall, worldLayer);
+                SetVisualLayer(heldTearGas, worldLayer);
+                SetVisualLayer(heldScope, worldLayer);
+            }
+            SetVisualLayer(weaponViewRoot, 0);
+        }
+
+        private static void SetVisualLayer(GameObject root, int layer)
+        {
+            if (root == null) return;
+            foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+                renderer.gameObject.layer = layer;
         }
 
         private void OnEnable()
@@ -277,6 +301,9 @@ namespace ChaosFPS.Body
             {
                 var model = heldItem.transform.GetChild(0);
                 visual = Instantiate(model, bodyCamera.transform);
+                // The source is a world-held model on RemoteCharacter. The local copy
+                // must remain visible to its owning BODY camera.
+                SetVisualLayer(visual.gameObject, 0);
                 visual.name = "FirstPerson" + heldItem.name;
                 visual.localPosition = FirstPersonItemPosition;
                 visual.localRotation = Quaternion.identity;
