@@ -20,16 +20,19 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
     private SimpleStaticMinimap minimap;
     private MapZoneMapData mapData;
     private bool drawZoneArtwork;
+    private RectTransform coordinateSpace;
     public override Texture mainTexture => drawZoneArtwork && LegsMinimapArt.Atlas != null
         ? LegsMinimapArt.Atlas : base.mainTexture;
 
     public void Configure(
         SimpleStaticMinimap minimap,
         MapZoneMapData mapData,
-        bool drawZoneArtwork = false)
+        bool drawZoneArtwork = false,
+        RectTransform coordinateSpace = null)
     {
         this.minimap = minimap;
         this.mapData = mapData;
+        this.coordinateSpace = coordinateSpace;
         if (this.drawZoneArtwork != drawZoneArtwork)
         {
             this.drawZoneArtwork = drawZoneArtwork;
@@ -254,9 +257,20 @@ public sealed class MapZoneMinimapGraphic : MaskableGraphic
         for (int i = 0; i < worldCorners.Length; i++)
         {
             Vector2 normalized = minimap.GetMinimapPosition(worldCorners[i]);
-            localCorners[i] = new Vector2(
-                rect.xMin + normalized.x * rect.width,
-                rect.yMin + normalized.y * rect.height);
+            if (coordinateSpace != null)
+            {
+                // Use the same Background rect as MinimapTools' icon anchors,
+                // then convert into this graphic's local space.
+                Rect source = coordinateSpace.rect;
+                Vector2 point = source.min + Vector2.Scale(normalized, source.size);
+                localCorners[i] = rectTransform.InverseTransformPoint(coordinateSpace.TransformPoint(point));
+            }
+            else
+            {
+                localCorners[i] = new Vector2(
+                    rect.xMin + normalized.x * rect.width,
+                    rect.yMin + normalized.y * rect.height);
+            }
         }
 
         return localCorners;

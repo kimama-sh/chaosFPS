@@ -7,6 +7,7 @@ using UnityEngine.UI;
 using ChaosFPS.Networking;
 
 [DisallowMultipleComponent]
+[DefaultExecutionOrder(1000)]
 public sealed class MapZoneMinimapOverlay : MonoBehaviour
 {
     [Header("Optional references")]
@@ -21,10 +22,20 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
     private Image mapFrame;
     private bool warnedMissingIcon;
     private RoleCameraController viewController;
+    private RectTransform mapRect;
+    private RectTransform mapBackground;
+    private Vector2 originalAnchorMin;
+    private Vector2 originalAnchorMax;
+    private Vector2 originalPivot;
+    private Vector2 originalSizeDelta;
+    private Vector2 originalPosition;
+    private bool layoutCaptured;
+    private bool layoutReady;
 
     private void Awake()
     {
         ResolveReferences();
+        CaptureLayout();
         EnsureGraphic();
         ConfigureGraphic();
         UpdateGraphicVisibility();
@@ -38,6 +49,82 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         UpdateGraphicVisibility();
     }
 
+    private void OnEnable()
+    {
+        layoutReady = false;
+        Canvas.willRenderCanvases += RefreshLayoutBeforeRender;
+        UpdateGraphicVisibility();
+    }
+
+    private void OnDisable()
+    {
+        Canvas.willRenderCanvases -= RefreshLayoutBeforeRender;
+        layoutReady = false;
+    }
+
+    private void CaptureLayout()
+    {
+        if (layoutCaptured || minimap == null) return;
+        mapRect = minimap.transform as RectTransform;
+        if (mapRect == null) return;
+        // Save the authored stretch/padding before SimpleStaticMinimap.Start()
+        // replaces it with a size measured while the HUD is first activating.
+        originalAnchorMin = mapRect.anchorMin;
+        originalAnchorMax = mapRect.anchorMax;
+        originalPivot = mapRect.pivot;
+        originalSizeDelta = mapRect.sizeDelta;
+        originalPosition = mapRect.anchoredPosition;
+        layoutCaptured = true;
+    }
+
+    private void RefreshLayoutBeforeRender()
+    {
+        if (!isActiveAndEnabled || minimap == null || !layoutCaptured ||
+            !(mapRect.parent is RectTransform parent)) return;
+        if (mapBackground == null)
+            mapBackground = minimap.transform.Find("Background") as RectTransform;
+        if (mapBackground == null) return;
+
+        Vector2 available = Vector2.Scale(parent.rect.size, originalAnchorMax - originalAnchorMin)
+            + originalSizeDelta;
+        Vector2Int size = minimap.GetSize();
+        if (available.x <= 0f || available.y <= 0f || size.x <= 0 || size.y <= 0)
+        {
+            layoutReady = false;
+            UpdateGraphicVisibility();
+            return;
+        }
+        Vector2 anchor = originalAnchorMin + Vector2.Scale(originalAnchorMax - originalAnchorMin, originalPivot);
+        Vector2 center = parent.rect.min + Vector2.Scale(parent.rect.size, anchor) + originalPosition
+            + Vector2.Scale(Vector2.one * 0.5f - originalPivot, available);
+        float scale = Mathf.Min(available.x / size.x, available.y / size.y);
+        Vector2 fitted = new Vector2(size.x * scale, size.y * scale);
+        Vector2 position = center - parent.rect.center;
+        Vector2 half = Vector2.one * 0.5f;
+        bool changed = !layoutReady || mapRect.sizeDelta != fitted || mapRect.anchoredPosition != position ||
+            mapRect.anchorMin != half || mapRect.anchorMax != half ||
+            mapBackground.anchorMin != half || mapBackground.anchorMax != half ||
+            mapBackground.anchoredPosition != Vector2.zero || mapBackground.sizeDelta != (Vector2)size;
+        mapRect.anchorMin = mapRect.anchorMax = half;
+        mapRect.pivot = half;
+        mapRect.anchoredPosition = position;
+        mapRect.sizeDelta = fitted;
+        // Icons are children of Background. Center it explicitly instead of
+        // depending on the anchors left behind by Image.SetNativeSize().
+        mapBackground.anchorMin = mapBackground.anchorMax = half;
+        mapBackground.pivot = half;
+        mapBackground.anchoredPosition = Vector2.zero;
+        mapBackground.sizeDelta = size;
+        mapBackground.localScale = Vector3.one * minimap.MapScale;
+        layoutReady = true;
+        if (changed)
+        {
+            minimap.LateUpdate();
+            ConfigureGraphic();
+        }
+        UpdateGraphicVisibility();
+    }
+
     private void LateUpdate()
     {
         if (minimap == null || mapData == null)
@@ -45,6 +132,8 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
 
         if (graphic == null)
             EnsureGraphic();
+
+        RefreshLayoutBeforeRender();
 
         if (graphic != null)
             ConfigureGraphic();
@@ -174,9 +263,9 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
         if (graphic == null || minimap == null || mapData == null)
             return;
 
-        graphic.Configure(minimap, mapData);
+        graphic.Configure(minimap, mapData, coordinateSpace: mapBackground);
         if (zoneArtwork != null)
-            zoneArtwork.Configure(minimap, mapData, drawZoneArtwork: true);
+            zoneArtwork.Configure(minimap, mapData, drawZoneArtwork: true, coordinateSpace: mapBackground);
     }
 
     private void UpdateGraphicVisibility()
@@ -209,6 +298,7 @@ public sealed class MapZoneMinimapOverlay : MonoBehaviour
                     RoleCameraController.ViewRole.Debug;
         }
 
+        shouldShow &= layoutReady;
         if (graphic.enabled != shouldShow)
             graphic.enabled = shouldShow;
         if (zoneArtwork != null)
