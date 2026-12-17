@@ -155,6 +155,8 @@ public sealed class BodyVoiceInput : MonoBehaviour
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
             };
+            // The distributed runtime includes the standard PortAudio backend only.
+            recognizer.StartInfo.EnvironmentVariables.Remove("SD_ENABLE_ASIO");
             recognizer.OutputDataReceived += (sender, message) => { };
             recognizer.ErrorDataReceived += (sender, message) => { };
             if (!recognizer.Start()) throw new InvalidOperationException("Could not start voice runtime");

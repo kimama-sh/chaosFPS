@@ -50,6 +50,8 @@ namespace ChaosFPS.Networking
 
         private void OnGUI()
         {
+            if (ThirdPartyLicensePanel.IsOpen)
+                return;
             GameUiFont.ApplyToGui();
             if (manager == null)
                 manager = NetworkManager.singleton;
@@ -74,6 +76,8 @@ namespace ChaosFPS.Networking
             {
                 LobbyArtwork.Draw(LobbyArtwork.Header, new Rect(0f, 0f, width, 65f));
                 GUI.Label(new Rect(34f, 0f, 470f, 65f), "대환장 FPS", titleStyle);
+                if (DrawModeButton(new Rect(width - 590f, 13f, 180f, 37f), "라이선스", false))
+                    ThirdPartyLicensePanel.Open();
                 var connectionBadge = new Rect(width - 392f, 13f, 170f, 37f);
                 var countBadge = new Rect(width - 208f, 13f, 176f, 37f);
                 bool connected = isHost || NetworkClient.isConnected;

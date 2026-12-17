@@ -77,6 +77,8 @@ namespace ChaosFPS.Networking
                 return;
 
             NetworkManagerMode mode = manager.mode;
+            if (canvas != null)
+                canvas.enabled = !ThirdPartyLicensePanel.IsOpen;
             bool offline = mode == NetworkManagerMode.Offline;
             bool connecting =
                 mode == NetworkManagerMode.ClientOnly &&

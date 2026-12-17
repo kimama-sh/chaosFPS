@@ -1,0 +1,47 @@
+[
+  {
+    "file": "Texts/FunASRModel.txt",
+    "url": "https://raw.githubusercontent.com/modelscope/FunASR/main/MODEL_LICENSE",
+    "note": "Model license linked by SenseVoiceSmall model card; retrieved 2026-12-17."
+  },
+  {
+    "file": "Texts/BRW.txt",
+    "url": "https://raw.githubusercontent.com/adrenak/brw/master/LICENSE",
+    "note": "Supplement for LICENSE missing from npm 1.2.0 package."
+  },
+  {
+    "file": "Texts/ONNXRuntime.txt",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/v1.28.2/LICENSE",
+    "note": "Packaged DLL FileVersion 1.28.2."
+  },
+  {
+    "file": "Texts/ONNXRuntimeNotices.txt",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/v1.28.2/ThirdPartyNotices.txt",
+    "note": "Full 5465-line upstream notices; some components may not be used by CPU runtime."
+  },
+  {
+    "file": "Texts/PortAudio.txt",
+    "url": "https://raw.githubusercontent.com/PortAudio/portaudio/v19.7.0/LICENSE.txt",
+    "note": "General PortAudio license; unused ASIO variants are excluded from new player copies."
+  },
+  {
+    "file": "Texts/OpenSSL.txt",
+    "url": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.0.16/LICENSE.txt",
+    "note": "Packaged DLL FileVersion 3.0.16."
+  },
+  {
+    "file": "Texts/CC0.txt",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+    "note": "CC0 legal text; individual asset sources listed in catalog."
+  },
+  {
+    "file": "Texts/MediaPipe.txt",
+    "url": "https://raw.githubusercontent.com/google-ai-edge/mediapipe/v0.10.22/LICENSE",
+    "note": "MediaPipe Apache-2.0 license; plugin additionally bundles its Third Party Notices."
+  },
+  {
+    "file": "Texts/ParrelSync.txt",
+    "url": "https://github.com/VeriorPies/ParrelSync",
+    "note": "Upstream MIT license supplement."
+  }
+]

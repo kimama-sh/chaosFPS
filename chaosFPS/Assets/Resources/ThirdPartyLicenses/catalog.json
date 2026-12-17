@@ -1,0 +1,534 @@
+{
+  "version": "2026-12-17",
+  "entries": [
+    {
+      "title": "Mirror",
+      "author": "Mirror Networking contributors; 원문 저작권자 참조",
+      "license": "MIT",
+      "category": "소프트웨어",
+      "source": "https://github.com/MirrorNetworking/Mirror",
+      "description": "",
+      "texts": [
+        "Texts/Mirror"
+      ]
+    },
+    {
+      "title": "KCP Transport / kcp2k",
+      "author": "kcp2k contributors; 원문 저작권자 참조",
+      "license": "MIT",
+      "category": "소프트웨어",
+      "source": "https://github.com/MirrorNetworking/kcp2k",
+      "description": "",
+      "texts": [
+        "Texts/Kcp2k"
+      ]
+    },
+    {
+      "title": "UniVoice 4.12.0 / UniMic 3.4.0",
+      "author": "Vatsal Ambastha",
+      "license": "MIT",
+      "category": "소프트웨어",
+      "source": "https://github.com/adrenak/univoice",
+      "description": "",
+      "texts": [
+        "Texts/UniVoice",
+        "Texts/UniMic"
+      ]
+    },
+    {
+      "title": "BRW 1.2.0",
+      "author": "Vatsal Ambastha",
+      "license": "MIT",
+      "category": "소프트웨어",
+      "source": "https://github.com/adrenak/brw",
+      "description": "UniVoice의 바이트 직렬화 의존성. 설치본에 빠진 라이선스는 공식 저장소 원문으로 보완했습니다.",
+      "texts": [
+        "Texts/BRW"
+      ]
+    },
+    {
+      "title": "Concentus Unity / Opus",
+      "author": "Vatsal Ambastha, Logan Stromberg, Xiph.Org 및 원문 저작권자",
+      "license": "BSD 계열 / 동봉 LICENSE 참조",
+      "category": "소프트웨어",
+      "source": "https://github.com/adrenak/concentus-unity",
+      "description": "",
+      "texts": [
+        "Texts/ConcentusOpus"
+      ]
+    },
+    {
+      "title": "MediaPipe Unity Plugin 0.16.3",
+      "author": "homuler 및 내부 구성요소별 저작권자",
+      "license": "MIT / 내부 구성요소별 라이선스",
+      "category": "소프트웨어",
+      "source": "https://github.com/homuler/MediaPipeUnityPlugin",
+      "description": "Abseil, TensorFlow, OpenCV, Protobuf, XNNPACK 등 내부 구성요소의 고지 원문도 함께 제공합니다.",
+      "texts": [
+        "Texts/MediaPipeUnityPlugin",
+        "Texts/MediaPipeUnityThirdPartyNotices"
+      ]
+    },
+    {
+      "title": "MediaPipe / Hand Landmarker",
+      "author": "Google / MediaPipe contributors",
+      "license": "Apache-2.0",
+      "category": "손·음성 인식 모델",
+      "source": "https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker",
+      "description": "사용 모델: hand_landmarker.task. Google MediaPipe Hand Landmarker를 활용합니다.\n동봉 파일 SHA-256: fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+      "texts": [
+        "Texts/MediaPipe"
+      ]
+    },
+    {
+      "title": "MinimapTools",
+      "author": "Nicholas Maltbie",
+      "license": "MIT",
+      "category": "소프트웨어",
+      "source": "https://github.com/nicholas-maltbie/MinimapTools",
+      "description": "",
+      "texts": [
+        "Texts/MinimapTools"
+      ]
+    },
+    {
+      "title": "unity_footstep",
+      "author": "Benjamin Van Treese",
+      "license": "MIT",
+      "category": "소프트웨어",
+      "source": "https://github.com/dropecho/unity_footstep",
+      "description": "",
+      "texts": [
+        "Texts/UnityFootstep"
+      ]
+    },
+    {
+      "title": "LeanTween / easing equations",
+      "author": "Russell Savage / Dented Pixel; Robert Penner",
+      "license": "MIT + BSD",
+      "category": "소프트웨어",
+      "source": "https://github.com/dentedpixel/LeanTween",
+      "description": "원문 후반 Robert Penner easing equations의 BSD 조건도 포함합니다.",
+      "texts": [
+        "Texts/LeanTween"
+      ]
+    },
+    {
+      "title": "sherpa-onnx 2.0.4",
+      "author": "sherpa-onnx contributors; 원문 저작권자 참조",
+      "license": "Apache-2.0",
+      "category": "소프트웨어",
+      "source": "https://github.com/k2-fsa/sherpa-onnx",
+      "description": "",
+      "texts": [
+        "Texts/SherpaOnnx"
+      ]
+    },
+    {
+      "title": "SenseVoiceSmall INT8",
+      "author": "FunAudioLLM / Alibaba Group; 모델 라이선스 원문 참조",
+      "license": "FunASR Model License",
+      "category": "손·음성 인식 모델",
+      "source": "https://huggingface.co/FunAudioLLM/SenseVoiceSmall",
+      "description": "SenseVoiceSmall의 sherpa-onnx 변환 모델을 사용합니다. 모델 이름과 원출처를 유지합니다.\n변환 배포: https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models\n모델 가중치의 라이선스이며, SenseVoice 코드 저장소의 MIT 라이선스와 구분합니다.",
+      "texts": [
+        "Texts/FunASRModel",
+        "Texts/SenseVoiceAttribution"
+      ]
+    },
+    {
+      "title": "python-sounddevice 0.5.6",
+      "author": "Matthias Geier",
+      "license": "MIT",
+      "category": "소프트웨어",
+      "source": "https://github.com/spatialaudio/python-sounddevice",
+      "description": "",
+      "texts": [
+        "Texts/Sounddevice"
+      ]
+    },
+    {
+      "title": "NumPy 2.5.5 및 포함 라이브러리",
+      "author": "NumPy Developers; OpenBLAS/LAPACK 및 원문 저작권자",
+      "license": "BSD-3-Clause 등 / 원문 참조",
+      "category": "소프트웨어",
+      "source": "https://github.com/numpy/numpy",
+      "description": "OpenBLAS, LAPACK, GCC runtime exception 등 배포 wheel에 포함된 원문을 함께 제공합니다.",
+      "texts": [
+        "Texts/NumpyAndBundledLibraries",
+        "Texts/NumpyInternal4",
+        "Texts/NumpyInternal8",
+        "Texts/NumpyInternal10",
+        "Texts/NumpyInternal12",
+        "Texts/NumpyInternal15",
+        "Texts/NumpyInternal18",
+        "Texts/NumpyInternal21",
+        "Texts/NumpyInternal24",
+        "Texts/NumpyInternal26",
+        "Texts/NumpyInternal28",
+        "Texts/NumpyInternal31",
+        "Texts/NumpyInternal33",
+        "Texts/NumpyInternal35",
+        "Texts/NumpyInternal37",
+        "Texts/NumpyInternal39",
+        "Texts/NumpyInternal41"
+      ]
+    },
+    {
+      "title": "ONNX Runtime 1.28.2",
+      "author": "Microsoft Corporation 및 부속 구성요소 저작권자",
+      "license": "MIT / Third Party Notices 참조",
+      "category": "소프트웨어",
+      "source": "https://github.com/microsoft/onnxruntime/tree/v1.28.2",
+      "description": "음성 실행 폴더의 onnxruntime.dll 파일 버전 1.28.2 기준. upstream의 전체 부속 고지는 일부 미사용 구성요소도 포함할 수 있습니다.",
+      "texts": [
+        "Texts/ONNXRuntime",
+        "Texts/ONNXRuntimeNotices"
+      ]
+    },
+    {
+      "title": "Python 3.13",
+      "author": "Python Software Foundation 및 원문 저작권자",
+      "license": "PSF License 및 부속 라이선스",
+      "category": "소프트웨어",
+      "source": "https://www.python.org/",
+      "description": "",
+      "texts": [
+        "Texts/Python"
+      ]
+    },
+    {
+      "title": "OpenSSL 3.0.16",
+      "author": "The OpenSSL Project Authors",
+      "license": "Apache-2.0",
+      "category": "소프트웨어",
+      "source": "https://github.com/openssl/openssl/tree/openssl-3.0.16",
+      "description": "",
+      "texts": [
+        "Texts/OpenSSL"
+      ]
+    },
+    {
+      "title": "PortAudio",
+      "author": "Ross Bencina, Phil Burk 및 PortAudio contributors",
+      "license": "PortAudio license (MIT 계열)",
+      "category": "소프트웨어",
+      "source": "https://www.portaudio.com/",
+      "description": "sounddevice의 기본 마이크 입력 백엔드. 배포 빌드에서는 사용하지 않는 ASIO 변형 DLL을 동봉하지 않습니다.",
+      "texts": [
+        "Texts/PortAudio"
+      ]
+    },
+    {
+      "title": "CFFI 2.1.1 / libffi",
+      "author": "Armin Rigo, Maciej Fijalkowski 및 CFFI contributors",
+      "license": "MIT-0 / libffi 조건은 Python 원문 참조",
+      "category": "소프트웨어",
+      "source": "https://github.com/python-cffi/cffi",
+      "description": "",
+      "texts": [
+        "Texts/CFFI211libffi"
+      ]
+    },
+    {
+      "title": "charset-normalizer 3.5.3",
+      "author": "Ahmed TAHRI 및 기여자",
+      "license": "MIT",
+      "category": "소프트웨어",
+      "source": "https://github.com/jawah/charset_normalizer",
+      "description": "",
+      "texts": [
+        "Texts/charsetnormalizer353"
+      ]
+    },
+    {
+      "title": "com.unity.animation.rigging@1.2.1",
+      "author": "Unity Technologies 및 부속 구성요소별 저작권자",
+      "license": "동봉 패키지 LICENSE / Third Party Notices 참조",
+      "category": "소프트웨어",
+      "source": "https://docs.unity3d.com/Packages/com.unity.animation.rigging/manual/index.html",
+      "description": "설치된 Unity 구성요소의 고지입니다. MIT라고 일괄 표기하지 않으며, 부속 구성요소는 별도 원문을 따릅니다.",
+      "texts": [
+        "Texts/comunityanimationrigging121LICENSE"
+      ]
+    },
+    {
+      "title": "com.unity.burst@1.8.19",
+      "author": "Unity Technologies 및 부속 구성요소별 저작권자",
+      "license": "동봉 패키지 LICENSE / Third Party Notices 참조",
+      "category": "소프트웨어",
+      "source": "https://docs.unity3d.com/Packages/com.unity.burst/manual/index.html",
+      "description": "설치된 Unity 구성요소의 고지입니다. MIT라고 일괄 표기하지 않으며, 부속 구성요소는 별도 원문을 따릅니다.",
+      "texts": [
+        "Texts/comunityburst1819LICENSE",
+        "Texts/comunityburst1819ThirdPartyNotices"
+      ]
+    },
+    {
+      "title": "com.unity.inputsystem@1.11.2",
+      "author": "Unity Technologies 및 부속 구성요소별 저작권자",
+      "license": "동봉 패키지 LICENSE / Third Party Notices 참조",
+      "category": "소프트웨어",
+      "source": "https://docs.unity3d.com/Packages/com.unity.inputsystem/manual/index.html",
+      "description": "설치된 Unity 구성요소의 고지입니다. MIT라고 일괄 표기하지 않으며, 부속 구성요소는 별도 원문을 따릅니다.",
+      "texts": [
+        "Texts/comunityinputsystem1112LICENSE"
+      ]
+    },
+    {
+      "title": "com.unity.mathematics@1.2.6",
+      "author": "Unity Technologies 및 부속 구성요소별 저작권자",
+      "license": "동봉 패키지 LICENSE / Third Party Notices 참조",
+      "category": "소프트웨어",
+      "source": "https://docs.unity3d.com/Packages/com.unity.mathematics/manual/index.html",
+      "description": "설치된 Unity 구성요소의 고지입니다. MIT라고 일괄 표기하지 않으며, 부속 구성요소는 별도 원문을 따릅니다.",
+      "texts": [
+        "Texts/comunitymathematics126LICENSE"
+      ]
+    },
+    {
+      "title": "com.unity.nuget.newtonsoft-json@3.2.1",
+      "author": "Unity Technologies 및 부속 구성요소별 저작권자",
+      "license": "동봉 패키지 LICENSE / Third Party Notices 참조",
+      "category": "소프트웨어",
+      "source": "https://docs.unity3d.com/Packages/com.unity.nuget.newtonsoft-json/manual/index.html",
+      "description": "설치된 Unity 구성요소의 고지입니다. MIT라고 일괄 표기하지 않으며, 부속 구성요소는 별도 원문을 따릅니다.",
+      "texts": [
+        "Texts/comunitynugetnewtonsoftjson321LICENSE",
+        "Texts/comunitynugetnewtonsoftjson321ThirdPartyNotices"
+      ]
+    },
+    {
+      "title": "com.unity.textmeshpro@3.0.7",
+      "author": "Unity Technologies 및 부속 구성요소별 저작권자",
+      "license": "동봉 패키지 LICENSE / Third Party Notices 참조",
+      "category": "소프트웨어",
+      "source": "https://docs.unity3d.com/Packages/com.unity.textmeshpro/manual/index.html",
+      "description": "설치된 Unity 구성요소의 고지입니다. MIT라고 일괄 표기하지 않으며, 부속 구성요소는 별도 원문을 따릅니다.",
+      "texts": [
+        "Texts/comunitytextmeshpro307LICENSE"
+      ]
+    },
+    {
+      "title": "com.unity.timeline@1.7.6",
+      "author": "Unity Technologies 및 부속 구성요소별 저작권자",
+      "license": "동봉 패키지 LICENSE / Third Party Notices 참조",
+      "category": "소프트웨어",
+      "source": "https://docs.unity3d.com/Packages/com.unity.timeline/manual/index.html",
+      "description": "설치된 Unity 구성요소의 고지입니다. MIT라고 일괄 표기하지 않으며, 부속 구성요소는 별도 원문을 따릅니다.",
+      "texts": [
+        "Texts/comunitytimeline176LICENSE"
+      ]
+    },
+    {
+      "title": "com.unity.ugui@1.0.0",
+      "author": "Unity Technologies 및 부속 구성요소별 저작권자",
+      "license": "동봉 패키지 LICENSE / Third Party Notices 참조",
+      "category": "소프트웨어",
+      "source": "https://docs.unity3d.com/Packages/com.unity.ugui/manual/index.html",
+      "description": "설치된 Unity 구성요소의 고지입니다. MIT라고 일괄 표기하지 않으며, 부속 구성요소는 별도 원문을 따릅니다.",
+      "texts": [
+        "Texts/comunityugui100LICENSE"
+      ]
+    },
+    {
+      "title": "com.unity.visualscripting@1.9.4",
+      "author": "Unity Technologies 및 부속 구성요소별 저작권자",
+      "license": "동봉 패키지 LICENSE / Third Party Notices 참조",
+      "category": "소프트웨어",
+      "source": "https://docs.unity3d.com/Packages/com.unity.visualscripting/manual/index.html",
+      "description": "설치된 Unity 구성요소의 고지입니다. MIT라고 일괄 표기하지 않으며, 부속 구성요소는 별도 원문을 따릅니다.",
+      "texts": [
+        "Texts/comunityvisualscripting194LICENSE",
+        "Texts/comunityvisualscripting194ThirdPartyNotices"
+      ]
+    },
+    {
+      "title": "음성 실행 파일의 추가 Python 구성요소",
+      "author": "각 원문 저작권자 참조",
+      "license": "동봉 원문 참조",
+      "category": "소프트웨어",
+      "source": "https://github.com/pypa/setuptools",
+      "description": "패키징 과정에서 함께 포함된 importlib_metadata 등 구성요소의 고지를 보존합니다.",
+      "texts": [
+        "Texts/PackagedPythonNotice4"
+      ]
+    },
+    {
+      "title": "BouncyCastle (Mirror 포함 구성요소)",
+      "author": "동봉 원문 저작권자 참조",
+      "license": "동봉 원문 참조",
+      "category": "소프트웨어",
+      "source": "https://github.com/MirrorNetworking/Mirror",
+      "description": "최종 빌드의 사용 여부와 별개로, 저장소에 함께 제공되는 구성요소 고지를 보존합니다.",
+      "texts": [
+        "Texts/BouncyCastle"
+      ]
+    },
+    {
+      "title": "Mono.Cecil (Mirror 포함 구성요소)",
+      "author": "동봉 원문 저작권자 참조",
+      "license": "동봉 원문 참조",
+      "category": "소프트웨어",
+      "source": "https://github.com/MirrorNetworking/Mirror",
+      "description": "최종 빌드의 사용 여부와 별개로, 저장소에 함께 제공되는 구성요소 고지를 보존합니다.",
+      "texts": [
+        "Texts/MonoCecil"
+      ]
+    },
+    {
+      "title": "Animated Guns / Shotgun",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "category": "모델·애니메이션·파티클",
+      "source": "https://quaternius.com/packs/animatedguns.html",
+      "description": "원본 모델·텍스처·애니메이션을 게임에 맞게 배치·연결하거나 조정하여 사용했습니다. CC0 출처를 자발적으로 표시합니다.",
+      "texts": [
+        "Texts/CC0"
+      ]
+    },
+    {
+      "title": "Grenade",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "category": "모델·애니메이션·파티클",
+      "source": "https://poly.pizza/m/xnuUzBTsUg",
+      "description": "원본 모델·텍스처·애니메이션을 게임에 맞게 배치·연결하거나 조정하여 사용했습니다. CC0 출처를 자발적으로 표시합니다.",
+      "texts": [
+        "Texts/CC0"
+      ]
+    },
+    {
+      "title": "Rock / 진흙공 모델",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "category": "모델·애니메이션·파티클",
+      "source": "https://poly.pizza/m/6cytS1cPiL",
+      "description": "원본 모델·텍스처·애니메이션을 게임에 맞게 배치·연결하거나 조정하여 사용했습니다. CC0 출처를 자발적으로 표시합니다.",
+      "texts": [
+        "Texts/CC0"
+      ]
+    },
+    {
+      "title": "Smoke Grenade West / 최루탄 모델",
+      "author": "Pichuliru",
+      "license": "CC0-1.0",
+      "category": "모델·애니메이션·파티클",
+      "source": "https://poly.pizza/m/GbhfKcTiF9",
+      "description": "원본 모델·텍스처·애니메이션을 게임에 맞게 배치·연결하거나 조정하여 사용했습니다. CC0 출처를 자발적으로 표시합니다.",
+      "texts": [
+        "Texts/CC0"
+      ]
+    },
+    {
+      "title": "Scope",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "category": "모델·애니메이션·파티클",
+      "source": "https://poly.pizza/m/Y9DSevnvGq",
+      "description": "원본 모델·텍스처·애니메이션을 게임에 맞게 배치·연결하거나 조정하여 사용했습니다. CC0 출처를 자발적으로 표시합니다.",
+      "texts": [
+        "Texts/CC0"
+      ]
+    },
+    {
+      "title": "Smoke Particles",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "category": "모델·애니메이션·파티클",
+      "source": "https://kenney.nl/assets/smoke-particles",
+      "description": "원본 모델·텍스처·애니메이션을 게임에 맞게 배치·연결하거나 조정하여 사용했습니다. CC0 출처를 자발적으로 표시합니다.",
+      "texts": [
+        "Texts/CC0"
+      ]
+    },
+    {
+      "title": "Modular Sci-Fi Megakit / Standard",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "category": "모델·애니메이션·파티클",
+      "source": "https://quaternius.com/packs/modularscifimegakit.html",
+      "description": "원본 모델·텍스처·애니메이션을 게임에 맞게 배치·연결하거나 조정하여 사용했습니다. CC0 출처를 자발적으로 표시합니다.",
+      "texts": [
+        "Texts/CC0"
+      ]
+    },
+    {
+      "title": "Universal Animation Library / Standard",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "category": "모델·애니메이션·파티클",
+      "source": "https://quaternius.com/packs/universalanimationlibrary.html",
+      "description": "원본 모델·텍스처·애니메이션을 게임에 맞게 배치·연결하거나 조정하여 사용했습니다. CC0 출처를 자발적으로 표시합니다.",
+      "texts": [
+        "Texts/CC0"
+      ]
+    },
+    {
+      "title": "Stylized Mannequin Rigged",
+      "author": "Grab3D",
+      "license": "CC0-1.0",
+      "category": "모델·애니메이션·파티클",
+      "source": "https://grab3d.com/license/",
+      "description": "원본 모델·텍스처·애니메이션을 게임에 맞게 배치·연결하거나 조정하여 사용했습니다. CC0 출처를 자발적으로 표시합니다. 제공처는 프로젝트의 Grab3D 폴더를 기준으로 기록했으며 사이트의 모든 모델 CC0 안내를 보존합니다.",
+      "texts": [
+        "Texts/CC0"
+      ]
+    },
+    {
+      "title": "Barlow Condensed Bold",
+      "author": "Copyright 2017 The Barlow Project Authors",
+      "license": "SIL Open Font License 1.1",
+      "category": "폰트",
+      "source": "https://github.com/jpt/barlow",
+      "description": "",
+      "texts": [
+        "Texts/BarlowCondensedOFL"
+      ]
+    },
+    {
+      "title": "IBM Plex Sans KR Medium",
+      "author": "Copyright 2017 IBM Corp.; Reserved Font Name: Plex",
+      "license": "SIL Open Font License 1.1",
+      "category": "폰트",
+      "source": "https://github.com/IBM/plex",
+      "description": "",
+      "texts": [
+        "Texts/IBMPlexSansKROFL"
+      ]
+    },
+    {
+      "title": "ParrelSync 1.5.3",
+      "author": "VeriorPies 및 ParrelSync contributors",
+      "license": "MIT",
+      "category": "개발·배포 도구",
+      "source": "https://github.com/VeriorPies/ParrelSync",
+      "description": "개발 중 여러 에디터를 동시에 실행하기 위해 사용한 도구입니다.",
+      "texts": [
+        "Texts/ParrelSync"
+      ]
+    },
+    {
+      "title": "PyInstaller 6.22.3",
+      "author": "PyInstaller Development Team",
+      "license": "GPL-2.0-or-later WITH Bootloader-exception / 일부 Apache-2.0",
+      "category": "개발·배포 도구",
+      "source": "https://pyinstaller.org/en/stable/license.html",
+      "description": "음성 프로그램 패키징에 사용했습니다. 배포 예외는 동봉 원문을 따르며, 다른 의존성의 조건은 별도로 적용됩니다.",
+      "texts": [
+        "Texts/PyInstaller"
+      ]
+    },
+    {
+      "title": "로비 · HUD · 아이콘 이미지",
+      "author": "프로젝트 팀 제작 (생성형 AI 활용)",
+      "license": "프로젝트 제작 이미지 / 외부 에셋 라이선스 아님",
+      "category": "UI 아트워크",
+      "source": "",
+      "description": "",
+      "texts": [
+        "Texts/UIArtwork"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+SenseVoiceSmall INT8
+Original: FunAudioLLM / SenseVoiceSmall
+Author / copyright: Alibaba Group; see MODEL LICENSE
+https://huggingface.co/FunAudioLLM/SenseVoiceSmall
+Converted distribution: sherpa-onnx asr-models
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models

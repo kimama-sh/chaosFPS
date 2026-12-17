@@ -1,0 +1,252 @@
+[
+  {
+    "text": "Mirror",
+    "origin": "Assets\\Mirror\\LICENSE",
+    "sha256": "889e66aabfa950b55c6bc77270f141689a66ed27a3f743a620cb7ea5019ddc24"
+  },
+  {
+    "text": "Kcp2k",
+    "origin": "Assets\\Mirror\\Transports\\KCP\\kcp2k\\LICENSE.txt",
+    "sha256": "cb8d1ca3226e9bc0f71d02d60a32eb3b504dbc47e1a88c73baf275f06c60566b"
+  },
+  {
+    "text": "UniVoice",
+    "origin": "Library\\PackageCache\\com.adrenak.univoice@4.12.0\\LICENSE",
+    "sha256": "c66b302a005f47028388c8607c4f8b1c728dba2b20eea559ff578a6baa963e8b"
+  },
+  {
+    "text": "UniMic",
+    "origin": "Library\\PackageCache\\com.adrenak.unimic@3.4.0\\LICENSE",
+    "sha256": "c7b3ec5f78d723d998ec5ed455c46a7de185b40e18031b27e7205b682571f83b"
+  },
+  {
+    "text": "ConcentusOpus",
+    "origin": "Library\\PackageCache\\com.adrenak.concentus-unity@1.0.1\\LICENSE",
+    "sha256": "59442f991a805aed741abc51cf78fb168c392b9e8363d9bb01eaca185fd8fce5"
+  },
+  {
+    "text": "MediaPipeUnityPlugin",
+    "origin": "Library\\PackageCache\\com.github.homuler.mediapipe@66127f8e750d\\LICENSE.md",
+    "sha256": "60c7ddab66e94444bf79e126dfc63fd76e8c59e679e0981917eda2f48712bfc3"
+  },
+  {
+    "text": "MediaPipeUnityThirdPartyNotices",
+    "origin": "Library\\PackageCache\\com.github.homuler.mediapipe@66127f8e750d\\Third Party Notices.md",
+    "sha256": "075bc0da2c5e9da5fa25fe823cdbca62bae4d490883810b207f99673718fc3c0"
+  },
+  {
+    "text": "MinimapTools",
+    "origin": "Library\\PackageCache\\com.nickmaltbie.minimaptools@b3fcd8191c\\LICENSE.txt",
+    "sha256": "ffb6a0ad0981700e5c0134a8a31e07c4783d424b1f6d9eab7b113b8c156d9a46"
+  },
+  {
+    "text": "UnityFootstep",
+    "origin": "Library\\PackageCache\\com.dropecho.footstep@2e36200874\\LICENSE.md",
+    "sha256": "c1b4e7e51444eedc195ad173808419906491428b0b54bf72d178a8a76038ae3a"
+  },
+  {
+    "text": "LeanTween",
+    "origin": "Assets\\ThirdParty\\LeanTween\\License.txt",
+    "sha256": "61b1402adad14b444f3a3606840bd725ead194b5b2557671948fc47a23064a22"
+  },
+  {
+    "text": "SherpaOnnx",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\sherpa_onnx-2.0.4.dist-info\\licenses\\LICENSE",
+    "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+  },
+  {
+    "text": "Sounddevice",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\sounddevice-0.5.6.dist-info\\licenses\\LICENSE",
+    "sha256": "b6eea21bbafbaf7a2177e492f1be6b5efc6f4e708b1980773de51cdaa52f8211"
+  },
+  {
+    "text": "NumpyAndBundledLibraries",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\LICENSE.txt",
+    "sha256": "a804dff0ead9fadc5293456410bcbfc32bf024be9c4513459663fb7b442d2341"
+  },
+  {
+    "text": "NumpyInternal4",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\include\\numpy\\libdivide\\LICENSE.txt",
+    "sha256": "d544761558b510866c21f7e8a2d5716fca76e0b98117e3b6b86314db7244d150"
+  },
+  {
+    "text": "NumpyInternal8",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\common\\pythoncapi-compat\\COPYING",
+    "sha256": "aea41976c720f91bd19725c16916a1ace40eb1ea42620d340e587a5de4bbcea0"
+  },
+  {
+    "text": "NumpyInternal10",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\highway\\LICENSE",
+    "sha256": "d208152e2777ffd0126eacc1bd21c0320d69e4e6b622d21a2a12a47e8ef73763"
+  },
+  {
+    "text": "NumpyInternal12",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\multiarray\\dragon4_LICENSE.txt",
+    "sha256": "b0fd592d4ead563148e3977e7b589169d46a5ef2ff133c755a81af880a3fc919"
+  },
+  {
+    "text": "NumpyInternal15",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\npysort\\x86-simd-sort\\LICENSE.md",
+    "sha256": "a732977853530066790c42817087f4829b518dd98d340c916acbfd227e39d3cb"
+  },
+  {
+    "text": "NumpyInternal18",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\umath\\svml\\LICENSE",
+    "sha256": "585483905b13d4b42f800c55ba99e89d6e2e33ccd5f503e201c07531d148ff41"
+  },
+  {
+    "text": "NumpyInternal21",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\fft\\pocketfft\\LICENSE.md",
+    "sha256": "8db000e158c162e7249787852d8c69764706502ccee725c06641b31c1e95c8af"
+  },
+  {
+    "text": "NumpyInternal24",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\linalg\\lapack_lite\\LICENSE.txt",
+    "sha256": "19060ef465e1797d682ee0fc3081bd25ab1395e995e43d25c9d13c95d9a3cd6b"
+  },
+  {
+    "text": "NumpyInternal26",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\ma\\LICENSE",
+    "sha256": "d78dbb208b80d92b4d333e41a4baae50d12444f46e53199fa7726a91de6e2da7"
+  },
+  {
+    "text": "NumpyInternal28",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\LICENSE.md",
+    "sha256": "b4bc2f4fa1c95778f1ed3dd8f14706bece399475b978f9f34b5d3cd72521b48a"
+  },
+  {
+    "text": "NumpyInternal31",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\distributions\\LICENSE.md",
+    "sha256": "cf5619f25b112d5ce7c896efffc8e610bcb345dfadcc19f2c1460aa48fff2c9e"
+  },
+  {
+    "text": "NumpyInternal33",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\mt19937\\LICENSE.md",
+    "sha256": "92c10699884321f1c2947fe2a70ab23b0fbf1507f756d89dd08f38c61fc3d4fa"
+  },
+  {
+    "text": "NumpyInternal35",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\pcg64\\LICENSE.md",
+    "sha256": "41190663b77bee5302386495a07b7eabfbfa571aa0ae2f11da6764162062fc4f"
+  },
+  {
+    "text": "NumpyInternal37",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\philox\\LICENSE.md",
+    "sha256": "322ac46d870c8aeead6c53adcccc839296fb3c8e456eae155081297daf7f8013"
+  },
+  {
+    "text": "NumpyInternal39",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\sfc64\\LICENSE.md",
+    "sha256": "28cad82ce1379dc529df30da78ec012d7d0d1d576b03ddcb93388aee53659f59"
+  },
+  {
+    "text": "NumpyInternal41",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\splitmix64\\LICENSE.md",
+    "sha256": "454ec7350e478e037061850b67395753b425b1cb0a34bbc26290b020bf89d763"
+  },
+  {
+    "text": "Python",
+    "origin": "LICENSE.txt",
+    "sha256": "62bec384df47b0328307db41455ff6ea2559e5546b394ac69148561b21703120"
+  },
+  {
+    "text": "CFFI211libffi",
+    "origin": "LICENSE",
+    "sha256": "5ba24ddc57067f9249add644c3afc41a5d6dc37e23433ef759d95df370b0af63"
+  },
+  {
+    "text": "charsetnormalizer353",
+    "origin": "LICENSE",
+    "sha256": "18577485d3704f1a479ded8e573c0976cfed315fd2fd17983fa988da4c2f70d1"
+  },
+  {
+    "text": "comunityanimationrigging121LICENSE",
+    "origin": "Library\\PackageCache\\com.unity.animation.rigging@1.2.1\\LICENSE.md",
+    "sha256": "3d5e14250d96410821a4a8a8a5617326bc93c13b31b2fb275fcb30805dfcaf7c"
+  },
+  {
+    "text": "comunityburst1819LICENSE",
+    "origin": "Library\\PackageCache\\com.unity.burst@1.8.19\\LICENSE.md",
+    "sha256": "9bd567d6de754ab7396a8e3022758c617b78d7115bf1585bdb29ae0de464d059"
+  },
+  {
+    "text": "comunityburst1819ThirdPartyNotices",
+    "origin": "Library\\PackageCache\\com.unity.burst@1.8.19\\Third Party Notices.md",
+    "sha256": "01b366462da89d104fc7db01309b69de07cee05400ec429e2ea9e4c23fa5f085"
+  },
+  {
+    "text": "comunityinputsystem1112LICENSE",
+    "origin": "Library\\PackageCache\\com.unity.inputsystem@1.11.2\\LICENSE.md",
+    "sha256": "419718e59cd6c1f9c3ed80bd004394504bed368c23ad8665cce1792a33c8a02c"
+  },
+  {
+    "text": "comunitymathematics126LICENSE",
+    "origin": "Library\\PackageCache\\com.unity.mathematics@1.2.6\\LICENSE.md",
+    "sha256": "d4bf8946b677838689d7ab3138fbc431871d14a9b963dfb43a92fed0f6c1ab98"
+  },
+  {
+    "text": "comunitynugetnewtonsoftjson321LICENSE",
+    "origin": "Library\\PackageCache\\com.unity.nuget.newtonsoft-json@3.2.1\\LICENSE.md",
+    "sha256": "a5177bfecfea04d225e4a26a631db86721a03b4080350867847e71dc26b44f85"
+  },
+  {
+    "text": "comunitynugetnewtonsoftjson321ThirdPartyNotices",
+    "origin": "Library\\PackageCache\\com.unity.nuget.newtonsoft-json@3.2.1\\Third Party Notices.md",
+    "sha256": "f07d2ea4af53fd1c9800b345bb4fbfa3ab0181d8c87625d6c265cd65142df097"
+  },
+  {
+    "text": "comunitytextmeshpro307LICENSE",
+    "origin": "Library\\PackageCache\\com.unity.textmeshpro@3.0.7\\LICENSE.md",
+    "sha256": "faaaae854754764fce063b555f4f26ba4427ba072d0e98394d5a1949984c928f"
+  },
+  {
+    "text": "comunitytimeline176LICENSE",
+    "origin": "Library\\PackageCache\\com.unity.timeline@1.7.6\\LICENSE.md",
+    "sha256": "4ff88b3f015a79b8706cd18a593feb1fa3c439020b0e8916104df210155d0cb8"
+  },
+  {
+    "text": "comunityugui100LICENSE",
+    "origin": "Library\\PackageCache\\com.unity.ugui@1.0.0\\LICENSE.md",
+    "sha256": "6550a14445e6c2116213b2419c4c28b75be4b99039afc8d091ced3192624390c"
+  },
+  {
+    "text": "comunityvisualscripting194LICENSE",
+    "origin": "Library\\PackageCache\\com.unity.visualscripting@1.9.4\\LICENSE.md",
+    "sha256": "1da06ab5883775baa96503d819b3161a26506f00f17180172e2bc2766ead02f7"
+  },
+  {
+    "text": "comunityvisualscripting194ThirdPartyNotices",
+    "origin": "Library\\PackageCache\\com.unity.visualscripting@1.9.4\\Third Party Notices.md",
+    "sha256": "ef3bcac0cd91c81cd4f17f3830d6991624b778c6c3fa3e41bd3ffc646d945763"
+  },
+  {
+    "text": "PackagedPythonNotice4",
+    "origin": "Tools\\Voice\\runtime\\VoiceRuntime\\_internal\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\licenses\\LICENSE",
+    "sha256": "458502e12d97bbf64438606a20044aa85eb05fb0a8a807bb35dbec253fd1fc04"
+  },
+  {
+    "text": "BouncyCastle",
+    "origin": "Assets\\Mirror\\Transports\\Encryption\\Plugins\\BouncyCastle\\LICENSE.md",
+    "sha256": "31d8b4696215f24f7ff36c194b119a4d6ff3d821471b796ab1e23191aec3593f"
+  },
+  {
+    "text": "MonoCecil",
+    "origin": "Assets\\Mirror\\Plugins\\Mono.Cecil\\License.txt",
+    "sha256": "521b1b698f6ba3870a3af24e443af1f927a83b3db1f83eee94fb40c175241859"
+  },
+  {
+    "text": "BarlowCondensedOFL",
+    "origin": "Assets\\Resources\\BodyHud\\BarlowCondensed-OFL.txt",
+    "sha256": "e1d28aeb8efb0f18e2c27e73592a86cf890df3c27c1351bd3dbdb434322f854f"
+  },
+  {
+    "text": "IBMPlexSansKROFL",
+    "origin": "Assets\\Resources\\BodyHud\\IBMPlexSansKR-OFL.txt",
+    "sha256": "3ff4395aeb203050b3d4e775861cf0b93b598e0a6d2b16f0eb41df3350b15695"
+  },
+  {
+    "text": "PyInstaller",
+    "origin": "COPYING.txt",
+    "sha256": "0598064c7d2718e38d7914a7d08343b2fa008e3bea9ebba2aa7a6ffa5900dd64"
+  }
+]
